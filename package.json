@@ -1,0 +1,13 @@
+{
+  "name": "minicraft-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minicraft multiplayer and name server",
+  "main": "minicraft-server.js",
+  "scripts": {
+    "start": "node minicraft-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
