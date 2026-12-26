@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Fusion Craft</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#fafafa;color:#222;height:100vh;display:flex;overflow:hidden}
+#play{flex:1;position:relative;overflow:hidden}
+#side{width:230px;border-left:1px solid #ddd;background:#fff;display:flex;flex-direction:column}
+#list{flex:1;overflow-y:auto;padding:8px;touch-action:pan-y}
+#bar{padding:8px;border-bottom:1px solid #eee}
+#bar input{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;font-size:15px;-webkit-user-select:text;user-select:text}
+.it{display:inline-block;margin:3px;padding:7px 11px;background:#fff;border:1px solid #ccc;border-radius:8px;font-size:15px;cursor:grab;white-space:nowrap}
+.it:hover{border-color:#4a90e2}
+.inst{position:absolute;z-index:5}
+.new{background:#fff7d6;border-color:#e0b400}
+#info{position:absolute;left:12px;top:10px;font-size:14px;color:#555;pointer-events:none}
+#btns{position:absolute;left:12px;bottom:12px;right:140px;display:flex;gap:8px;flex-wrap:wrap}
+button{padding:8px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:14px}
+#base{position:absolute;top:62px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:4px;z-index:4}#base .it{font-size:17px;padding:10px 14px}#trash{position:absolute;right:12px;bottom:12px;width:110px;height:90px;border:2px dashed #bbb;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;text-align:center;z-index:3;pointer-events:none}#trash span{font-size:12px;color:#777}#trash.hot{background:#ffe0e0;border-color:#e03030}#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+@media(max-width:600px){#side{width:42%}.it{font-size:14px;padding:6px 9px}}
+</style></head><body>
+<div id="play"><div id="info"></div><div style="position:absolute;left:12px;bottom:80px;font-size:12px;color:#888;pointer-events:none">Tap two elements to combine them. Double-tap to copy.</div><div style="position:absolute;right:12px;top:10px;font-weight:700;font-size:18px;pointer-events:none">Fusion Craft</div><div id="toast"></div><div id="trash">🗑️<br><span>Drop here to delete</span></div><div id="base"></div><div id="btns"><button id="cp" style="padding:12px 18px;font-size:16px">Copy</button><button id="snd" style="padding:12px 18px;font-size:16px">Sound: on</button><button id="und" style="padding:12px 18px;font-size:16px">Undo</button><button id="clr" style="padding:12px 18px;font-size:16px">Clear board</button><button id="rst" style="padding:12px 18px;font-size:16px">Reset game</button><a href="/hub.html" style="padding:12px 20px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:16px;font-weight:600;color:#222;text-decoration:none;touch-action:auto">&larr; Back to hub</a></div></div>
+<div id="side"><div id="bar"><select id="srt" style="width:100%;padding:9px;margin-bottom:6px;border:1px solid #ccc;border-radius:6px;font-size:15px;touch-action:auto"><option value="new">Sort: Newest first</option><option value="old">Sort: Oldest first</option><option value="az">Sort: A to Z</option><option value="za">Sort: Z to A</option><option value="len">Sort: Shortest name</option></select><input id="q" placeholder="Search elements"></div><div id="list"></div></div>
+<script>
+const R={};function r(a,b,c){R[[a,b].sort().join("|")]=c}
+const S=[
+["Water","Fire","Steam"],["Water","Earth","Plant"],["Fire","Earth","Lava"],["Water","Wind","Wave"],["Fire","Wind","Smoke"],["Earth","Wind","Dust"],
+["Steam","Earth","Geyser"],["Lava","Water","Stone"],["Lava","Wind","Volcano"],["Stone","Fire","Metal"],["Plant","Water","Swamp"],["Plant","Earth","Tree"],
+["Tree","Fire","Ash"],["Tree","Tree","Forest"],["Water","Water","Lake"],["Lake","Lake","Ocean"],["Wave","Wind","Storm"],["Storm","Water","Rain"],["Rain","Earth","Mud"],
+["Rain","Sun","Rainbow"],["Fire","Fire","Sun"],["Sun","Plant","Flower"],["Earth","Earth","Mountain"],["Mountain","Mountain","Mountain Range"],["Stone","Stone","Boulder"],
+["Metal","Fire","Sword"],["Metal","Stone","Tool"],["Tool","Tree","Wood"],["Wood","Fire","Charcoal"],["Wood","Wood","House"],["House","House","Village"],["Village","Village","City"],
+["Mud","Fire","Brick"],["Brick","Brick","Wall"],["Wall","Wall","Castle"],["Dust","Water","Clay"],["Clay","Fire","Pottery"],["Dust","Fire","Ash"],["Ash","Water","Soap"],
+["Sun","Water","Steam"],["Sun","Earth","Desert"],["Desert","Plant","Cactus"],["Ocean","Wind","Hurricane"],["Ocean","Earth","Island"],["Ocean","Plant","Seaweed"],
+["Lake","Plant","Lily"],["Swamp","Fire","Methane"],["Swamp","Sun","Life"],["Life","Water","Fish"],["Life","Earth","Human"],["Life","Plant","Bug"],["Life","Wind","Bird"],
+["Human","Fire","Cook"],["Human","Tool","Farmer"],["Farmer","Plant","Wheat"],["Wheat","Wheat","Field"],["Wheat","Water","Dough"],["Dough","Fire","Bread"],
+["Human","Human","Family"],["Human","House","Family"],["Human","Metal","Knight"],["Knight","Castle","King"],["Human","Wood","Boat"],["Boat","Ocean","Ship"],["Human","Bird","Pilot"],
+["Bird","Metal","Airplane"],["Bird","Fire","Phoenix"],["Fish","Fire","Cooked Fish"],["Fish","Ocean","Shark"],["Lava","Lava","Magma"],["Magma","Stone","Obsidian"],
+["Stone","Wind","Sand"],["Sand","Fire","Glass"],["Glass","Sun","Lens"],["Glass","Metal","Window"],["Sand","Water","Beach"],["Beach","Human","Vacation"],
+["Rain","Sun","Rainbow"],["Storm","Metal","Lightning"],["Lightning","Sand","Glass"],["Lightning","Human","Zombie"],["Lightning","Metal","Electricity"],["Electricity","Metal","Wire"],
+["Electricity","Glass","Light Bulb"],["Electricity","Human","Robot"],["Robot","Robot","Factory"],["Robot","Human","Cyborg"],["Metal","Metal","Machine"],["Machine","Electricity","Computer"],
+["Computer","Computer","Internet"],["Computer","Human","Programmer"],["Internet","Human","Social Media"],["Computer","Robot","AI"],["Sun","Sun","Star"],["Star","Star","Galaxy"],
+["Star","Earth","Planet"],["Planet","Planet","Solar System"],["Planet","Water","Earth World"],["Airplane","Star","Rocket"],["Rocket","Planet","Astronaut"],["Rocket","Human","Astronaut"],
+["Star","Wind","Comet"],["Comet","Earth","Meteor"],["Meteor","Earth","Crater"],["Meteor","Life","Dinosaur"],["Dinosaur","Fire","Dragon"],["Dragon","Castle","Treasure"],
+["Dragon","Knight","Hero"],["Human","Star","Wizard"],["Wizard","Fire","Fireball"],["Wizard","Plant","Potion"],["Wizard","Stone","Golem"],["Wizard","Human","Witch"],["Witch","Wood","Broom"],
+["Human","Death","Ghost"],["Life","Fire","Death"],["Death","Human","Ghost"],["Ghost","House","Haunted House"],["Zombie","Human","Zombie Apocalypse"],["Snow","Snow","Snowman"],
+["Water","Cold","Ice"],["Wind","Water","Cold"],["Ice","Ice","Glacier"],["Ice","Wind","Snow"],["Ice","Fire","Water"],["Snow","Human","Snowman"],["Snow","Mountain","Avalanche"],
+["Flower","Bug","Bee"],["Bee","Flower","Honey"],["Honey","Bread","Sandwich"],["Plant","Fire","Ash"],["Plant","Plant","Bush"],["Bush","Bush","Garden"],["Tree","Wind","Leaf"],["Tree","Human","Paper"],
+["Paper","Paper","Book"],["Book","Human","Teacher"],["Book","Book","Library"],["Human","Music","Band"],["Wind","Wood","Flute"],["Flute","Human","Music"],["Metal","Wood","Guitar"],
+["Dough","Sun","Pizza"],["Dough","Sugar","Cake"],["Plant","Sun","Sugar"],["Sugar","Water","Candy"],["Candy","Ice","Ice Cream"],["Cake","Fire","Birthday"],["Wheat","Stone","Flour"],["Flour","Water","Dough"],
+["Cow","Grass","Milk"],["Plant","Earth","Grass"],["Grass","Life","Cow"],["Milk","Dough","Cheese"],["Cheese","Bread","Sandwich"],["Pizza","Cheese","Pizza Party"],
+["Earth World","Life","Nature"],["Nature","Human","Civilization"],["Civilization","Computer","Modern World"],["Treasure","Ship","Pirate"],["Pirate","Island","Treasure Island"],
+["Minecraft","Minecraft","Minecraft"],["Stone","Wood","Pickaxe"],["Pickaxe","Stone","Diamond"],["Diamond","Metal","Diamond Sword"],["Pickaxe","Mountain","Mine"],["Mine","Human","Miner"],["Lava","Diamond","Netherite"]
+];
+S.forEach(x=>r(x[0],x[1],x[2]));
+const EMO={"AI": "🧠", "Airplane": "✈️", "Ash": "🌫️", "Astronaut": "🧑‍🚀", "Avalanche": "🏔️", "Band": "🎸", "Beach": "🏖️", "Bee": "🐝", "Bird": "🐦", "Birthday": "🎂", "Boat": "⛵", "Book": "📖", "Boulder": "🪨", "Bread": "🍞", "Brick": "🧱", "Broom": "🧹", "Bug": "🐛", "Bush": "🌿", "Cactus": "🌵", "Cake": "🍰", "Candy": "🍬", "Castle": "🏰", "Charcoal": "⚫", "Cheese": "🧀", "City": "🏙️", "Civilization": "🏛️", "Clay": "🟫", "Cold": "🥶", "Comet": "☄️", "Computer": "💻", "Cook": "🧑‍🍳", "Cooked Fish": "🍣", "Cow": "🐄", "Crater": "🕳️", "Cyborg": "🦾", "Death": "💀", "Desert": "🏜️", "Diamond": "💎", "Diamond Sword": "🗡️", "Dinosaur": "🦖", "Dough": "🥣", "Dragon": "🐉", "Dust": "💨", "Earth": "🌍", "Earth World": "🌎", "Electricity": "⚡", "Factory": "🏭", "Family": "👪", "Farmer": "🧑‍🌾", "Field": "🌾", "Fire": "🔥", "Fireball": "☄️", "Fish": "🐟", "Flour": "🌾", "Flower": "🌸", "Flute": "🪈", "Forest": "🌲", "Galaxy": "🌌", "Garden": "🌷", "Geyser": "⛲", "Ghost": "👻", "Glacier": "🧊", "Glass": "🥛", "Golem": "🗿", "Grass": "🌱", "Guitar": "🎸", "Haunted House": "🏚️", "Hero": "🦸", "Honey": "🍯", "House": "🏠", "Human": "🧍", "Hurricane": "🌀", "Ice": "🧊", "Ice Cream": "🍦", "Internet": "🌐", "Island": "🏝️", "King": "🤴", "Knight": "🛡️", "Lake": "🏞️", "Lava": "🌋", "Leaf": "🍃", "Lens": "🔍", "Library": "📚", "Life": "🧬", "Light Bulb": "💡", "Lightning": "🌩️", "Lily": "🪷", "Machine": "⚙️", "Magma": "🔴", "Metal": "🔩", "Meteor": "🌠", "Methane": "💭", "Milk": "🥛", "Mine": "⛏️", "Minecraft": "🟩", "Miner": "👷", "Modern World": "🏢", "Mountain": "⛰️", "Mountain Range": "🗻", "Mud": "🟤", "Music": "🎵", "Nature": "🌳", "Netherite": "🟪", "Obsidian": "🔮", "Ocean": "🌊", "Paper": "📄", "Phoenix": "🦅", "Pickaxe": "⛏️", "Pilot": "🧑‍✈️", "Pirate": "🏴‍☠️", "Pizza": "🍕", "Pizza Party": "🥳", "Planet": "🪐", "Plant": "🌱", "Potion": "🧪", "Pottery": "🏺", "Programmer": "👨‍💻", "Rain": "🌧️", "Rainbow": "🌈", "Robot": "🤖", "Rocket": "🚀", "Sand": "⏳", "Sandwich": "🥪", "Seaweed": "🌿", "Shark": "🦈", "Ship": "🚢", "Smoke": "🌫️", "Snow": "❄️", "Snowman": "⛄", "Soap": "🧼", "Social Media": "📱", "Solar System": "☀️", "Star": "⭐", "Steam": "♨️", "Stone": "🪨", "Storm": "⛈️", "Sugar": "🍚", "Sun": "☀️", "Swamp": "🐊", "Sword": "⚔️", "Teacher": "🧑‍🏫", "Tool": "🔧", "Treasure": "💰", "Treasure Island": "🗺️", "Tree": "🌳", "Vacation": "🧳", "Village": "🏘️", "Volcano": "🌋", "Wall": "🧱", "Water": "💧", "Wave": "🌊", "Wheat": "🌾", "Wind": "🌬️", "Window": "🪟", "Wire": "🔌", "Witch": "🧙‍♀️", "Wizard": "🧙", "Wood": "🪵", "Zombie": "🧟", "Zombie Apocalypse": "☣️"};
+S.push(...[["Steam", "Wind", "Cloud"], ["Cloud", "Water", "Rain"], ["Cloud", "Cold", "Snow"], ["Cloud", "Earth", "Fog"], ["Cloud", "Cloud", "Sky"], ["Sky", "Sun", "Day"], ["Sky", "Star", "Night"], ["Day", "Night", "Time"], ["Time", "Time", "Clock"], ["Bird", "Bird", "Egg"], ["Egg", "Fire", "Omelette"], ["Bird", "Egg", "Chicken"], ["Chicken", "Fire", "Fried Chicken"], ["Cow", "Fire", "Steak"], ["Life", "Mud", "Pig"], ["Pig", "Fire", "Bacon"], ["Life", "Forest", "Wolf"], ["Wolf", "Human", "Dog"], ["Dog", "Dog", "Puppy"], ["Life", "House", "Cat"], ["Tree", "Flower", "Fruit"], ["Fruit", "Water", "Juice"], ["Fruit", "Dough", "Pie"], ["Fruit", "Sugar", "Jam"], ["Planet", "Dust", "Moon"], ["Moon", "Ocean", "Tide"], ["Moon", "Sun", "Eclipse"], ["Moon", "Wolf", "Werewolf"], ["Planet", "Life", "Alien"], ["Alien", "Rocket", "UFO"], ["Leaf", "Water", "Tea"], ["Computer", "Wire", "Phone"], ["Tool", "Wood", "Wheel"], ["Wheel", "Wood", "Cart"], ["Wheel", "Machine", "Car"], ["Car", "Metal", "Train"], ["Car", "Human", "Driver"], ["Stone", "Wheel", "Road"], ["Stone", "Human", "Statue"], ["Wood", "Lake", "Bridge"], ["Stone", "Water", "Pebble"], ["Sand", "Sand", "Desert"], ["Fire", "Metal", "Sword"], ["Water", "Sugar", "Syrup"], ["Egg", "Sugar", "Cookie"], ["Cookie", "Milk", "Milk and Cookies"], ["Ice", "Sun", "Water"], ["Snowman", "Fire", "Water"], ["Pig", "Mud", "Mud Pig"], ["Dragon", "Dragon", "Dragon Egg"], ["Egg", "Dragon", "Dragon Egg"], ["Fire", "Ice", "Steam"], ["Human", "Cat", "Pet Owner"], ["Dog", "Cat", "Chaos"], ["Ocean", "Sky", "Horizon"], ["Horizon", "Sun", "Sunset"], ["Day", "Cloud", "Weather"], ["Weather", "Computer", "Weather App"], ["Human", "Sky", "Dream"], ["Dream", "Night", "Nightmare"], ["Ghost", "Night", "Spooky"], ["Money", "Human", "Rich"], ["Treasure", "Human", "Money"], ["Money", "Money", "Bank"]]);S.forEach(x=>r(x[0],x[1],x[2]));
+Object.assign(EMO,{"Cloud": "☁️", "Fog": "🌫️", "Sky": "🌤️", "Day": "🌞", "Night": "🌙", "Time": "⏰", "Clock": "🕰️", "Egg": "🥚", "Omelette": "🍳", "Chicken": "🐔", "Fried Chicken": "🍗", "Steak": "🥩", "Pig": "🐷", "Bacon": "🥓", "Wolf": "🐺", "Dog": "🐕", "Puppy": "🐶", "Cat": "🐈", "Fruit": "🍎", "Juice": "🧃", "Pie": "🥧", "Jam": "🍓", "Moon": "🌕", "Tide": "🌊", "Eclipse": "🌘", "Werewolf": "🐺", "Alien": "👽", "UFO": "🛸", "Tea": "🍵", "Phone": "📱", "Wheel": "🛞", "Cart": "🛒", "Car": "🚗", "Train": "🚆", "Driver": "🧑‍✈️", "Road": "🛣️", "Statue": "🗽", "Bridge": "🌉", "Pebble": "⚪", "Syrup": "🍯", "Cookie": "🍪", "Milk and Cookies": "🥛", "Mud Pig": "🐖", "Dragon Egg": "🥚", "Pet Owner": "🧑‍🦰", "Chaos": "💥", "Horizon": "🌅", "Sunset": "🌇", "Weather": "⛅", "Weather App": "📲", "Dream": "💭", "Nightmare": "😱", "Spooky": "🎃", "Money": "💵", "Rich": "🤑", "Bank": "🏦"});
+const PRE=["Mega","Tiny","Dark","Golden","Frozen","Cosmic","Ancient","Electric","Giant","Magic","Burning","Shiny","Wild","Silent","Royal","Toxic","Flying","Sleepy","Angry","Lucky","Haunted","Crystal","Rusty","Sticky","Spicy","Invisible","Secret","Legendary","Tropical","Atomic"];
+const SUF=[["Monster","👹"],["Machine","⚙️"],["Juice","🧃"],["Castle","🏰"],["King","👑"],["Storm","⛈️"],["Garden","🪴"],["Potion","🧪"],["Engine","🚂"],["Soup","🍲"],["Dance","💃"],["Tower","🗼"],["Crystal","🔮"],["Spirit","👻"],["Armor","🛡️"],["Bomb","💣"],["Pie","🥧"],["Robot","🤖"],["Wizard","🧙"],["Planet","🪐"],["Party","🎉"],["Egg","🥚"],["Sandwich","🥪"],["Boat","⛵"],["Hat","🎩"],["Sword","⚔️"],["Cloud","☁️"],["Beast","🐲"],["Orb","🔮"],["Shop","🏪"],["Song","🎶"],["Fort","🏯"],["Gem","💎"],["Cat","🐱"],["Rocket","🚀"]];
+const SE={};SUF.forEach(s=>SE[s[0]]=s[1]);
+function hs(s){let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0}
+const POOL=["🌟","🎈","🧩","🎯","🪄","🍀","🔔","🎲","🧿","🪅","🎁","📦","🧲","🔭","🪁","🛸","🧸","🎨","🔑","🪙"];
+function tierOf(n){const m=/ Mk (\d+)$/.exec(n);return m?+m[1]:0}
+function stripT(n){return n.replace(/ Mk \d+$/,"")}
+function gen(a,b){const k0=[a,b].sort().join("|");const t=Math.max(tierOf(a),tierOf(b));if(t>0||(!ALL.has(a)&&!ALL.has(b)&&hs(k0+"x")%3==0)){const A=stripT(a).split(" "),B=stripT(b).split(" ");const hh=hs(k0+"t");const P=PRE[(hh>>>3)%PRE.length];const w=[P,A[A.length-1],B[B.length-1]].filter((x,i,r)=>r.indexOf(x)==i);return w.join(" ")+" Mk "+(t+1)}
+return gen0(a,b)}
+function gen0(a,b){const k=[a,b].sort().join("|");const ta=a.split(" ").pop(),tb=b.split(" ").pop();let h=hs(k);for(let t=0;t<12;t++){const P=PRE[(h>>>3)%PRE.length],S=SUF[(h>>>9)%SUF.length][0];let o;switch((h>>>1)%5){case 0:o=P+" "+ta;break;case 1:o=ta+" "+S;break;case 2:o=ta==tb?P+" "+ta:ta+" "+tb;break;case 3:o=P+" "+tb;break;default:o=P+" "+ta+" "+S}
+if(o!==a&&o!==b)return o;h=hs(o+t)}return a+" "+b}
+const lab=n=>{let e=EMO[n];if(!e){const w=n.split(" ");for(let i=w.length-1;i>=0&&!e;i--)e=EMO[w[i]]||SE[w[i]]}return(e||POOL[hs(n)%POOL.length])+" "+n};
+const BASE=["Water","Fire","Earth","Wind"];
+const ALL=new Set(BASE);Object.keys(R).forEach(k=>{k.split("|").forEach(x=>ALL.add(x));ALL.add(R[k])});
+let found;try{found=JSON.parse(localStorage.getItem("ic_found")||"null")}catch(e){}
+if(!Array.isArray(found))found=BASE.slice();
+const save=()=>{try{localStorage.setItem("ic_found",JSON.stringify(found))}catch(e){}};
+BASE.slice().reverse().forEach(b=>{if(!found.includes(b))found.unshift(b)});
+const play=document.getElementById("play"),list=document.getElementById("list"),q=document.getElementById("q"),info=document.getElementById("info"),toast=document.getElementById("toast");
+function say(t){toast.textContent=t;toast.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>toast.style.opacity=0,1800)}
+function mash(a,b){const A=a.split(" ").pop(),B=b.split(" ")[0];if(a==b)return "Big "+a;return A.slice(0,Math.ceil(A.length/2))+B.slice(Math.floor(B.length/2))}
+function combine(a,b){const k=[a,b].sort().join("|");return R[k]||gen(a,b)}
+function sorted(a){const m=document.getElementById("srt").value;a=a.slice();if(m=="new")a.reverse();else if(m=="az")a.sort((x,y)=>x.localeCompare(y));else if(m=="za")a.sort((x,y)=>y.localeCompare(x));else if(m=="len")a.sort((x,y)=>x.length-y.length||x.localeCompare(y));return a}
+function render(){const bs=document.getElementById("base");bs.innerHTML="";BASE.forEach(n=>{const d=document.createElement("div");d.className="it";d.textContent=lab(n);d.addEventListener("pointerdown",e=>spawn(n,e.clientX,e.clientY,e,true));bs.appendChild(d)});const done=found.filter(n=>ALL.has(n)).length,extra=found.length-done;info.innerHTML="Discovered: "+found.length+" (endless)";list.innerHTML="";const f=q.value.toLowerCase();sorted(found.filter(n=>n.toLowerCase().includes(f))).forEach(n=>{const d=document.createElement("div");d.className="it";d.textContent=lab(n);d.addEventListener("pointerdown",e=>spawn(n,e.clientX,e.clientY,e,true));list.appendChild(d)})}
+q.oninput=render;document.getElementById("srt").onchange=render;
+let drag=null;
+function inTrash(e){const t=document.getElementById("trash").getBoundingClientRect();return e.clientX>=t.left&&e.clientX<=t.right&&e.clientY>=t.top&&e.clientY<=t.bottom}
+function place(el,x,y){el.style.left=x+"px";el.style.top=y+"px"}
+function spawn(n,cx,cy,e,fromList){const el=document.createElement("div");el._new=1;el.className="it inst";el.textContent=lab(n);el.dataset.n=n;play.appendChild(el);const p=play.getBoundingClientRect();const w=el.offsetWidth,h=el.offsetHeight;place(el,cx-p.left-w/2,cy-p.top-h/2);startDrag(el,e);return el}
+function startDrag(el,e){e.preventDefault();drag={el,dx:0,dy:0,sx:e.clientX,sy:e.clientY,moved:false};const p=play.getBoundingClientRect();drag.dx=e.clientX-p.left-parseFloat(el.style.left);drag.dy=e.clientY-p.top-parseFloat(el.style.top);el.style.zIndex=50}
+document.addEventListener("pointermove",e=>{if(!drag)return;if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>6)drag.moved=true;const p=play.getBoundingClientRect();place(drag.el,e.clientX-p.left-drag.dx,e.clientY-p.top-drag.dy);document.getElementById("trash").classList.toggle("hot",inTrash(e))});
+let sel=null;
+function setSel(el){if(sel)sel.style.outline="";sel=el;if(el)el.style.outline="3px solid #4a90e2"}
+let muted=false;try{muted=localStorage.getItem("ic_mute")=="1"}catch(e){}
+let AC=null;
+function beep(f,d,t,w,v){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state=="suspended")AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.type=t||"sine";o.frequency.value=f;const s=AC.currentTime+(w||0);g.gain.setValueAtTime(v||.15,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+const snd={pick:()=>beep(520,.08,"sine"),mix:()=>{beep(330,.12,"triangle");beep(440,.12,"triangle",.09)},win:()=>{[523,659,784,1047].forEach((f,k)=>beep(f,.2,"sine",k*.09,.18))},del:()=>beep(160,.18,"sawtooth",0,.08),copy:()=>{beep(600,.07,"square",0,.06);beep(800,.07,"square",.07,.06)}};
+function merge(el,hit){const res=combine(el.dataset.n,hit.dataset.n);const x=parseFloat(hit.style.left),y=parseFloat(hit.style.top);if(sel===el||sel===hit)setSel(null);el.remove();hit.remove();const isNew=!found.includes(res);
+const n=document.createElement("div");n.className="it inst"+(isNew?" new":"");n.textContent=lab(res);n.dataset.n=res;play.appendChild(n);place(n,x,y);
+if(isNew){found.push(res);save();render();say("New discovery: "+lab(res));snd.win()}else snd.mix()}
+document.addEventListener("pointerup",e=>{if(!drag)return;const el=drag.el,mv=drag.moved;drag=null;el.style.zIndex=5;const lr=document.getElementById("side").getBoundingClientRect();
+document.getElementById("trash").classList.remove("hot");
+if(!mv&&el._new){el._new=0;const pr=play.getBoundingClientRect();place(el,pr.width*(.1+Math.random()*.4),pr.height*(.3+Math.random()*.35));snd.pick();if(sel&&sel!==el)merge(sel,el);return}
+if(inTrash(e)||e.clientX>=lr.left){if(sel===el)setSel(null);el.remove();snd.del();return}
+if(!mv){if(el._skip){el._skip=0;return}if(sel&&sel!==el)merge(sel,el);else if(sel===el)setSel(null);else{setSel(el);snd.pick()}return}
+const a=el.getBoundingClientRect();let hit=null;play.querySelectorAll(".inst").forEach(o=>{if(o===el)return;const b=o.getBoundingClientRect();if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)hit=o});
+if(hit)merge(el,hit)});
+const obs=new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.classList&&n.classList.contains("inst")&&!n._b){n._b=1;n.addEventListener("pointerdown",ev=>startDrag(n,ev))}})));
+obs.observe(play,{childList:true});
+const hist=[];
+document.getElementById("cp").onclick=()=>{if(!sel||!sel.isConnected){say("Tap an element first, then press Copy");return}hist.push(snap());dup(sel)};
+const sb=document.getElementById("snd");sb.textContent=muted?"Sound: off":"Sound: on";sb.onclick=()=>{muted=!muted;try{localStorage.setItem("ic_mute",muted?"1":"0")}catch(e){}sb.textContent=muted?"Sound: off":"Sound: on";if(!muted)snd.pick()};
+function snap(){return [...play.querySelectorAll(".inst")].map(e=>({n:e.dataset.n,x:e.style.left,y:e.style.top,c:e.className}))}
+let lastEl=null,lastT=0;
+function dup(el){const c=document.createElement("div");c.className="it inst";c.textContent=el.textContent;c.dataset.n=el.dataset.n;c.style.left=(parseFloat(el.style.left)+24)+"px";c.style.top=(parseFloat(el.style.top)+24)+"px";play.appendChild(c);say("Copied "+el.textContent);snd.copy();setSel(null);el._skip=1}
+document.addEventListener("pointerdown",e=>{const it=e.target.closest&&e.target.closest(".it");if(it){hist.push(snap());if(hist.length>60)hist.shift();if(it.classList.contains("inst")){const t=Date.now();if(lastEl===it&&t-lastT<400){dup(it);lastEl=null}else{lastEl=it;lastT=t}}}},true);
+play.addEventListener("contextmenu",e=>{const it=e.target.closest&&e.target.closest(".inst");if(it){e.preventDefault();hist.push(snap());dup(it)}});
+document.getElementById("und").onclick=()=>{const s=hist.pop();if(!s){say("Nothing to undo");return}play.querySelectorAll(".inst").forEach(e=>e.remove());s.forEach(o=>{const el=document.createElement("div");el.className=o.c;el.textContent=lab(o.n);el.dataset.n=o.n;el.style.left=o.x;el.style.top=o.y;play.appendChild(el)})};
+document.getElementById("clr").onclick=()=>{hist.push(snap());play.querySelectorAll(".inst").forEach(e=>e.remove())};
+const rb=document.getElementById("rst");let rt=null;rb.onclick=()=>{if(!rt){rb.textContent="Tap again to erase all";rb.style.background="#ffd6d6";rt=setTimeout(()=>{rt=null;rb.textContent="Reset game";rb.style.background=""},3000);return}clearTimeout(rt);rt=null;rb.textContent="Reset game";rb.style.background="";found=BASE.slice();save();hist.length=0;setSel(null);play.querySelectorAll(".inst").forEach(e=>e.remove());render();say("Game reset")};
+render();
+</script></body></html>
