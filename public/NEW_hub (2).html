@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0,#2b3f2b,#141c14 70%);color:#fff;font-family:system-ui,sans-serif}
+header{text-align:center;padding:28px 16px 8px}
+h1{margin:0;font-size:34px;letter-spacing:1px}
+header p{margin:6px 0 0;opacity:.7}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:900px;margin:18px auto;padding:0 16px 40px}
+.card{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#222d33;box-shadow:0 6px 18px rgba(0,0,0,.35);text-decoration:none;color:inherit;transition:transform .15s}
+.card:active{transform:scale(.98)}
+@media(hover:hover){.card:hover{transform:translateY(-4px)}}
+.art{height:130px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative}
+.art .badge{position:absolute;top:10px;right:10px;font-size:12px;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:99px}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{margin:0;font-size:22px}
+.body p{margin:0;font-size:14px;line-height:1.4;opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:12px;background:#37474f;padding:3px 8px;border-radius:99px}
+.stats{font-size:13px;background:#1a2328;border-radius:10px;padding:8px 10px;line-height:1.5}
+.play{margin-top:auto;text-align:center;background:#4caf50;border-radius:12px;padding:11px;font-weight:bold;font-size:16px}
+.card.soon{opacity:.55;pointer-events:none}.card.soon .play{background:#455a64}
+</style></head><body>
+<header><h1>🎮 Games</h1><p>Pick something to play</p></header>
+<div id="grid"></div>
+<script>
+// Edit this list to add games. "url" is where each game lives on your site.
+const GAMES=[
+  {id:'minicraft',title:'Minicraft',icon:'⛏️',bg:'linear-gradient(135deg,#5d4037,#2e7d32)',url:'/',
+   desc:'Mine, build and survive in a tiny blocky world.',tags:['Sandbox','Multiplayer']},
+  {id:'snake',title:'Snake',icon:'🐍',bg:'linear-gradient(135deg,#2e7d32,#1565c0)',url:'/snake/',
+   desc:'Phone-friendly Snake with 23 modes, a daily challenge, hats and skins, and online leaderboards.',tags:['23 modes','Daily challenge','Leaderboards']},
+  {id:'coinflip',title:'Coin Flip',icon:'🪙',bg:'linear-gradient(135deg,#b8860b,#3b3a1f)',url:'/coinflip.html',
+   desc:'Call heads or tails and flip a 3D gold coin. Keep a win streak going.',tags:['Quick','Win streak']},
+  {id:'fusion',title:'Fusion Craft',icon:'⚗️',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft-game.html',
+   desc:'Combine elements to discover new ones. The recipes never run out.',tags:['Endless','Discovery']},
+  {id:'dice',title:'Dice Roller',icon:'🎲',bg:'linear-gradient(135deg,#c62828,#4a2a2a)',url:'/diceroller.html',
+   desc:'Roll up to 50 real 3D dice, play the computer, or play a full 13-round game of Yahtzee.',tags:['Up to 50 dice','vs Computer','Yahtzee']},
+  {id:'soon',title:'More coming soon',icon:'🧩',bg:'linear-gradient(135deg,#37474f,#263238)',url:'#',desc:'Your next game goes here.',tags:[],soon:true}
+];
+
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+// Live stats shown on a card. These read what each game saved in this browser,
+// so they only appear when the game is on the same site as this page.
+const STATS={
+  snake(){
+    const tro=+ls('snakeTrophies')||0;
+    let st={};try{st=JSON.parse(ls('snakeStreak')||'{}');}catch(e){}
+    const played=(+ls('snakeGames')||0)>0||tro>0;
+    if(!played)return {line:'New! Tap to start your first game.',badge:'NEW'};
+    const done=ls('snakeDone'+today())==='1';
+    const y=new Date();y.setDate(y.getDate()-1);
+    const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    const streak=(st.last===today()||st.last===yk)?(st.n||0):0;
+    return {
+      line:(done?"📅 Today's challenge: done ✅":"📅 Today's challenge: waiting for you")+'<br>🏆 '+tro+' trophies · 🔥 '+streak+'-day streak<br>🍎 '+(+ls('snakeApples')||0)+' apples eaten',
+      badge:done?'':'DAILY'
+    };
+  },
+  coinflip(){
+    let d=null;try{d=JSON.parse(ls('coinflip_save_v1')||'null');}catch(e){}
+    const n=d?(d.H|0)+(d.T|0):0;
+    if(!n)return {line:'New! Tap to flip your first coin.',badge:'NEW'};
+    return {line:'🪙 '+n+' flips · '+(d.H|0)+' heads, '+(d.T|0)+' tails<br>🔥 Win streak: '+(d.streak|0),badge:''};
+  },
+  fusion(){
+    let f=null;try{f=JSON.parse(ls('ic_found')||'null');}catch(e){}
+    const n=Array.isArray(f)?f.length:0;
+    if(n<=4)return {line:'New! Start mixing elements.',badge:'NEW'};
+    return {line:'⚗️ '+n+' elements discovered',badge:''};
+  },
+  dice(){
+    let d=null;try{d=JSON.parse(ls('diceroller_save_v1')||'null');}catch(e){}
+    if(!d||!((d.rolls|0)>0||(d.yzR|0)>0))return {line:'New! Tap to roll your first dice.',badge:'NEW'};
+    return {line:'🎲 '+(d.rolls|0)+' rolls · best total '+(d.best|0)+'<br>🃏 Yahtzee best game: '+(d.yzB|0)+' ('+(d.yzR|0)+' played)',badge:''};
+  }
+};
+
+const grid=document.getElementById('grid');
+GAMES.forEach(g=>{
+  const a=document.createElement('a');a.className='card'+(g.soon?' soon':'');a.href=g.url;
+  const s=STATS[g.id]?STATS[g.id]():null;
+  a.innerHTML='<div class="art" style="background:'+g.bg+'">'+g.icon+(s&&s.badge?'<span class="badge">'+s.badge+'</span>':'')+'</div>'+
+    '<div class="body"><h2></h2><p></p><div class="tags"></div>'+(s?'<div class="stats">'+s.line+'</div>':'')+'<div class="play">'+(g.soon?'Coming soon':'Play')+'</div></div>';
+  a.querySelector('h2').textContent=g.title;a.querySelector('p').textContent=g.desc;
+  const t=a.querySelector('.tags');g.tags.forEach(x=>{const e=document.createElement('span');e.textContent=x;t.appendChild(e);});
+  grid.appendChild(a);
+});
+</script></body></html>
