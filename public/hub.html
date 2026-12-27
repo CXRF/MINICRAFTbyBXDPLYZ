@@ -33,11 +33,9 @@ const GAMES=[
    desc:'Phone-friendly Snake with 23 modes, a daily challenge, hats and skins, and online leaderboards.',tags:['23 modes','Daily challenge','Leaderboards']},
   {id:'coinflip',title:'Coin Flip',icon:'🪙',bg:'linear-gradient(135deg,#b8860b,#3b3a1f)',url:'/coinflip.html',
    desc:'Call heads or tails and flip a 3D gold coin. Keep a win streak going.',tags:['Quick','Win streak']},
-  {id:'fusion',title:'Fusion Craft',icon:'⚗️',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft-game.html',
-   desc:'Combine elements to discover new ones. The recipes never run out.',tags:['Endless','Discovery']},
   {id:'dice',title:'Dice Roller',icon:'🎲',bg:'linear-gradient(135deg,#c62828,#4a2a2a)',url:'/diceroller.html',
    desc:'Roll up to 50 real 3D dice, play the computer, or play a full 13-round game of Yahtzee.',tags:['Up to 50 dice','vs Computer','Yahtzee']},
-   {id:'fusion',title:'Fusion Craft',icon:'⚗️',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft/',
+  {id:'fusion',title:'Fusion Craft',icon:'🧪',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft/',
    desc:'Combine elements to discover new ones. The recipes never run out.',tags:['Endless','Discovery']},
   {id:'soon',title:'More coming soon',icon:'🧩',bg:'linear-gradient(135deg,#37474f,#263238)',url:'#',desc:'Your next game goes here.',tags:[],soon:true}
 ];
@@ -72,7 +70,7 @@ const STATS={
     let f=null;try{f=JSON.parse(ls('ic_found')||'null');}catch(e){}
     const n=Array.isArray(f)?f.length:0;
     if(n<=4)return {line:'New! Start mixing elements.',badge:'NEW'};
-    return {line:'⚗️ '+n+' elements discovered',badge:''};
+    return {line:'🧪 '+n+' elements discovered',badge:''};
   },
   dice(){
     let d=null;try{d=JSON.parse(ls('diceroller_save_v1')||'null');}catch(e){}
