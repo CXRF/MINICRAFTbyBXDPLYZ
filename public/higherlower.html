@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Higher or Lower</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#0f5a3a,#06190f 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px}
+h1{margin:8px 0 4px}
+p.s{margin:0 0 12px;opacity:.7;text-align:center}
+#statusLine{font-size:22px;font-weight:bold;min-height:32px;margin:6px 0;text-align:center}
+#table{display:flex;gap:18px;margin:10px 0}
+.card{width:110px;height:158px;border-radius:14px;background:#fff;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:44px;font-weight:bold;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+.card small{font-size:38px;line-height:1}
+.card.red{color:#c62828}
+.card.back{background:repeating-linear-gradient(45deg,#1565c0,#1565c0 8px,#0d47a1 8px,#0d47a1 16px);color:#fff}
+.card.flip{animation:flip .4s ease-out}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+.cap{text-align:center;font-size:13px;opacity:.8;margin-top:4px}
+#guess{display:flex;gap:12px;margin:12px 0}
+.g{width:150px;padding:16px 0;border:0;border-radius:14px;font-size:20px;font-weight:bold;color:#fff}
+#hi{background:#2e7d32}#lo{background:#c62828}
+.g:disabled{opacity:.45}
+.row{display:flex;gap:10px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:#12382a;border-radius:12px;padding:10px 14px;text-align:center;min-width:90px}
+.box b{display:block;font-size:24px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+#again{background:#ff8f00}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}
+.how li{margin:3px 0}
+</style></head><body>
+<h1>🃏 Higher or Lower</h1><p class="s">Will the next card be higher or lower? Ace is high.</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>You see one card face up. Guess whether the next card will be higher or lower.</li>
+<li>Card order from lowest to highest: 2 up to 10, then J, Q, K, and Ace is the highest.</li>
+<li>Right guess: your streak goes up by 1 and the new card becomes the current card.</li>
+<li>Wrong guess: the game ends. Tap Play Again to start over.</li>
+<li>Same rank is a push. Nothing changes and you guess again.</li>
+<li>Cards come from a 52-card deck with no repeats until it runs out, then it reshuffles.</li>
+<li>Your best streak and games played are saved on this device.</li>
+</ul></details>
+<div id="statusLine">&nbsp;</div>
+<div id="table">
+<div><div class="card" id="cur"></div><div class="cap">Current</div></div>
+<div><div class="card back" id="nxt">?</div><div class="cap">Next</div></div>
+</div>
+<div id="guess"><button class="g" id="hi">⬆ Higher</button><button class="g" id="lo">⬇ Lower</button></div>
+<div class="row">
+<div class="box">Streak<b id="sS">0</b></div>
+<div class="box">Best<b id="sB">0</b></div>
+<div class="box">Games<b id="sG">0</b></div>
+</div>
+<div id="acts">
+<button class="btn" id="again" style="display:none">Play Again</button>
+<button class="btn" id="clr">Reset Best</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+var KEY='hilo_save_v1',d={best:0,games:0,snd:true},streak=0,deck=[],cur,over=false,busy=false,AC=null;
+var SU=['♠','♥','♦','♣'],RK={11:'J',12:'Q',13:'K',14:'A'};
+function $(i){return document.getElementById(i);}
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.best=x.best|0;d.games=x.games|0;d.snd=x.snd!==false;}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+function stats(){$('sS').textContent=streak;$('sB').textContent=d.best;$('sG').textContent=d.games;$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+function shuffle(){deck=[];for(var s=0;s<4;s++)for(var r=2;r<=14;r++)deck.push({r:r,s:s});for(var i=deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=deck[i];deck[i]=deck[j];deck[j]=t;}}
+function draw(){if(!deck.length)shuffle();return deck.pop();}
+function show(el,c){el.className='card flip'+(c.s===1||c.s===2?' red':'');el.innerHTML=(RK[c.r]||c.r)+'<small>'+SU[c.s]+'</small>';}
+function newGame(){streak=0;over=false;busy=false;shuffle();cur=draw();show($('cur'),cur);$('nxt').className='card back';$('nxt').textContent='?';
+  $('hi').disabled=$('lo').disabled=false;$('again').style.display='none';$('statusLine').textContent='Higher or lower?';stats();}
+function guess(up){if(over||busy)return;busy=true;$('hi').disabled=$('lo').disabled=true;
+  var n=draw();show($('nxt'),n);
+  setTimeout(function(){
+    if(n.r===cur.r){$('statusLine').textContent='Same rank. Push, no change.';tone(330,.2,.2,0);next(n);}
+    else if((n.r>cur.r)===up){streak++;if(streak>d.best)d.best=streak;$('statusLine').textContent='Correct! 🎉';tone(600,.12,.2,0);tone(800,.15,.2,.1);save();next(n);}
+    else{over=true;d.games++;save();$('statusLine').textContent='Wrong! Game over. Streak: '+streak;[392,330,262].forEach(function(f,i){tone(f,.2,.15,i*.15,'sawtooth');});$('again').style.display='';busy=false;stats();}
+  },500);}
+function next(n){setTimeout(function(){cur=n;show($('cur'),cur);$('nxt').className='card back';$('nxt').textContent='?';$('hi').disabled=$('lo').disabled=false;busy=false;stats();},700);}
+$('hi').onclick=function(){guess(true);};
+$('lo').onclick=function(){guess(false);};
+$('again').onclick=newGame;
+$('clr').onclick=function(){if(confirm('Reset your best streak?')){d.best=0;d.games=0;save();newGame();}};
+$('snd').onclick=function(){d.snd=!d.snd;save();stats();if(d.snd)tone(1000,.1,.2,0);};
+load();newGame();
+</script></body></html>
