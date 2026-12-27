@@ -37,6 +37,8 @@ const GAMES=[
    desc:'Roll up to 50 real 3D dice, play the computer, or play a full 13-round game of Yahtzee.',tags:['Up to 50 dice','vs Computer','Yahtzee']},
   {id:'fusion',title:'Fusion Craft',icon:'🧪',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft/',
    desc:'Combine elements to discover new ones. The recipes never run out.',tags:['Endless','Discovery']},
+  {id:'tictactoe',title:'Tic Tac Toe',icon:'❌',bg:'linear-gradient(135deg,#0277bd,#ef6c00)',url:'/tictactoe.html',
+   desc:'Play the computer or a friend. Easy or hard, with best-of series.',tags:['1-2 Players','Best-of series']},
   {id:'soon',title:'More coming soon',icon:'🧩',bg:'linear-gradient(135deg,#37474f,#263238)',url:'#',desc:'Your next game goes here.',tags:[],soon:true}
 ];
 
@@ -76,6 +78,12 @@ const STATS={
     let d=null;try{d=JSON.parse(ls('diceroller_save_v1')||'null');}catch(e){}
     if(!d||!((d.rolls|0)>0||(d.yzR|0)>0))return {line:'New! Tap to roll your first dice.',badge:'NEW'};
     return {line:'🎲 '+(d.rolls|0)+' rolls · best total '+(d.best|0)+'<br>🃏 Yahtzee best game: '+(d.yzB|0)+' ('+(d.yzR|0)+' played)',badge:''};
+  },
+    tictactoe(){
+    let a=null,c=null;try{a=JSON.parse(ls('ttt1')||'null');}catch(e){}try{c=JSON.parse(ls('ttt2')||'null');}catch(e){}
+    const n=(a?(a.you|0)+(a.cpu|0)+(a.d|0):0)+(c?(c.p1|0)+(c.p2|0)+(c.d|0):0);
+    if(!n)return {line:'New! Tap to play your first game.',badge:'NEW'};
+    return {line:'❌ vs Computer: '+(a?a.you|0:0)+' wins · '+(a?a.cpu|0:0)+' losses · '+(a?a.d|0:0)+' draws',badge:''};
   }
 };
 
