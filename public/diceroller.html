@@ -52,7 +52,7 @@ p.s{margin:0 0 14px;opacity:.7}
 #hist{display:flex;gap:6px;margin:8px 0;min-height:34px;align-items:center;flex-wrap:wrap;justify-content:center}
 .hc{min-width:34px;height:34px;padding:0 6px;border-radius:17px;background:#6d4c41;display:flex;align-items:center;justify-content:center;font-weight:bold}
 #acts{display:flex;flex-direction:column;align-items:center}
-a{color:#9ad;margin-top:18px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
 </style></head>
 <body>
 <h1>🎲 Dice Roller</h1><p class="s">Roll up to 50 dice at once</p>
@@ -81,7 +81,7 @@ a{color:#9ad;margin-top:18px}
 <button class="btn alt" id="clr">Reset Score</button>
 <button class="btn alt" id="snd">Sound: On</button>
 </div>
-<a href="/hub.html">&larr; Back to games</a>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
 <script>
 var AC=null,sndOn=true;
 function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
