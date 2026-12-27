@@ -26,7 +26,7 @@ p.s{margin:0 0 18px;opacity:.7}
 .hc{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px;color:#fff}
 .hc.w{background:#2e7d32}.hc.l{background:#c62828}
 #hl{font-size:13px;opacity:.7;margin-top:6px}
-a{color:#9ad;margin-top:18px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
 #acts{display:flex;flex-direction:column;align-items:center}
 </style></head><body>
 <h1>🪙 Coin Flip</h1><p class="s">Call it, then flip!</p>
@@ -57,7 +57,7 @@ a{color:#9ad;margin-top:18px}
 <button class="btn alt" id="clr">Reset Score</button>
 <button class="btn alt" id="snd">Sound: On</button>
 </div>
-<a href="/hub.html">&larr; Back to games</a>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
 <script>
 var AC=null,sndOn=true;
 function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
