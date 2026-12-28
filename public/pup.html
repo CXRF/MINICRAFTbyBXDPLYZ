@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pup Puzzle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#2b3a2e;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#ffb74d;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #ffb74d;background:transparent;color:#ffb74d;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#ffb74d;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#board{display:grid;width:min(94vw,400px);height:min(94vw,400px);border:3px solid #263238;border-radius:8px;background:#263238;margin:8px 0;flex:none;overflow:hidden}
+.c{position:relative;padding:0;margin:0;border:0 solid #263238;font-size:min(7vw,30px);min-width:0;min-height:0;overflow:hidden;line-height:1;cursor:pointer;color:#263238;font-family:inherit}
+.c.bad{box-shadow:inset 0 0 0 3px #e53935;background-image:repeating-linear-gradient(45deg,rgba(229,57,53,.25) 0 6px,transparent 6px 12px)}
+.c .x{opacity:.8;font-size:min(5vw,22px)}.c .bl{opacity:.3;font-size:min(4.4vw,18px)}.c.fc{box-shadow:inset 0 0 0 3px #fff;animation:fcp 1s infinite}@keyframes fcp{50%{filter:brightness(1.25)}}.c .pw{font-size:min(5.5vw,24px)}
+.c.win{animation:wn .5s 2}@keyframes wn{50%{transform:scale(.88)}}
+.b.on{background:#ffb74d;color:#10202a}.c.pop{animation:dogpop .6s ease-out;z-index:2}@keyframes dogpop{0%{transform:scale(.2) rotate(-25deg)}55%{transform:scale(1.5) rotate(10deg);box-shadow:0 0 0 8px rgba(255,255,255,.7)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.c.shk{animation:shk .45s}@keyframes shk{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.c.rev{box-shadow:inset 0 0 0 3px #fff;animation:rv .6s 5}@keyframes rv{50%{filter:brightness(1.35)}}.c .gh{opacity:.45;font-size:min(7vw,30px)}</style></head><body>
+<h1>🐶 Pup Puzzle</h1>
+<div class="row" style="gap:14px;font-size:17px;flex-wrap:wrap"><span>Time: <b id="sT">0:00</b></span><span>Dogs: <b id="sD">0</b>/<b id="sN">0</b></span><span id="hl">💡 3</span></div>
+<div id="board"></div>
+<div id="msg">Building a puzzle...</div>
+<div class="row"><button class="b" id="undo">↩ Undo</button><button class="b" id="hint">💡 Hint</button><button class="b" id="clearb">Clear</button></div>
+<div class="row"><button class="b main" id="again">New Puzzle</button></div>
+<div class="row"><span class="lb">Puzzle</span><span id="gK"></span></div>
+<div class="row" id="rz"><span class="lb">Size</span><span id="gZ"></span></div>
+<div class="row"><span class="lb">Tap does</span><span id="gT"></span></div>
+<div class="row"><span class="lb">Show mistakes</span><span id="gM"></span></div>
+<div class="row"><span class="lb">Reveal closest spot</span><span id="gR"></span></div>
+<div class="row"><span class="lb">Grey out blocked</span><span id="gA"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Hide one dog 🐶 in every colored area.</li>
+<li>Rule 1: only one dog in each color.</li>
+<li>Rule 2: only one dog in each row and each column.</li>
+<li>Rule 3: dogs can't touch each other, not even diagonally.</li>
+<li>Tap a square to cycle: empty, then ✕ (no dog here), then 🐶. You can switch tapping to "Dog only".</li>
+<li>Every puzzle has exactly one answer and a one-square color to get you started. Then use the rules to work out the rest, one dog after another, with no guessing. For example, if a color has only two possible squares and one of them gets blocked, the dog must go in the other one.</li>
+<li>Place a right dog and it pops with a happy sound. Leave a wrong dog on the board for a moment and it shakes, and the real dog spot closest to it shows up faded for a few seconds. Quick accidental double taps don't count. You can turn this off with Reveal closest spot.</li>
+<li>Mistakes turn red if that setting is on. "Grey out blocked" is off by default. Turn it on if you want faint dots on squares that can't have a dog.</li>
+<li>Hint (3 per puzzle) fixes a wrong dog or places a right one, and adds 30 seconds.</li>
+<li>Daily puzzle: the same for everyone today. Solve it every day for a streak.</li>
+</ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+function shuf(a,r){for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function randPerm(n,rnd){for(var tries=0;tries<500;tries++){var p=[],used={};var ok=true;
+  (function build(r){if(!ok)return;})(0);
+  var cols=shuf(Array.apply(null,{length:n}).map(Function.call,Number),rnd);var good=true;for(var r=1;r<n;r++)if(Math.abs(cols[r]-cols[r-1])<=1){good=false;break}if(good)return cols}return null}
+function countSol(reg,n,limit){var cnt=0,colUsed=[],regUsed={},pos=[];
+ function rec(r){if(cnt>=limit)return;if(r===n){cnt++;return}
+  for(var c=0;c<n;c++){if(colUsed[c])continue;var g=reg[r*n+c];if(regUsed[g])continue;if(r>0&&Math.abs(pos[r-1]-c)<=1)continue;colUsed[c]=1;regUsed[g]=1;pos[r]=c;rec(r+1);colUsed[c]=0;regUsed[g]=0}}
+ rec(0);return cnt}
+function growRegions(n,perm,rnd){var reg=[],i,fz=Math.floor(rnd()*n);for(i=0;i<n*n;i++)reg.push(-1);
+ for(var r=0;r<n;r++){reg[r*n+perm[r]]=r}
+ var left=n*n-n;while(left>0){var cand=[];for(i=0;i<n*n;i++){if(reg[i]>=0)continue;var rr=Math.floor(i/n),cc=i%n,nb=[];if(rr>0&&reg[i-n]>=0)nb.push(reg[i-n]);if(rr<n-1&&reg[i+n]>=0)nb.push(reg[i+n]);if(cc>0&&reg[i-1]>=0)nb.push(reg[i-1]);if(cc<n-1&&reg[i+1]>=0)nb.push(reg[i+1]);nb=nb.filter(function(x){return x!==fz});if(nb.length)cand.push([i,nb[Math.floor(rnd()*nb.length)]])}
+  if(!cand.length)return null;var p=cand[Math.floor(rnd()*cand.length)];reg[p[0]]=p[1];left--}
+ return reg}
+
+function logicSolvable(reg,n){var cand=[],i,dogs=0,placed={};for(i=0;i<n*n;i++)cand.push(true);var hasR={},hasC={},hasG={};
+ function place(i){var r=Math.floor(i/n),c=i%n;hasR[r]=1;hasC[c]=1;hasG[reg[i]]=1;dogs++;for(var j=0;j<n*n;j++){var r2=Math.floor(j/n),c2=j%n;if(r2===r||c2===c||reg[j]===reg[i]||(Math.abs(r2-r)<=1&&Math.abs(c2-c)<=1))cand[j]=false}}
+ var guard=0;while(dogs<n&&guard++<100){var found=-1;
+  for(var k=0;k<n&&found<0;k++){var rs=[],cs=[],gs=[];for(i=0;i<n*n;i++){if(!cand[i])continue;var r=Math.floor(i/n),c=i%n;if(r===k)rs.push(i);if(c===k)cs.push(i);if(reg[i]===k)gs.push(i)}
+   if(!hasR[k]&&rs.length===1)found=rs[0];else if(!hasC[k]&&cs.length===1)found=cs[0];else if(!hasG[k]&&gs.length===1)found=gs[0]}
+  if(found<0)return false;place(found)}
+ return dogs===n}
+function makePuzzle(n,rnd,cb){var a=0;function chunk(){var end=a+120;for(;a<end;a++){var perm=randPerm(n,rnd);if(!perm)continue;var reg=growRegions(n,perm,rnd);if(reg&&countSol(reg,n,2)===1&&logicSolvable(reg,n)){cb({reg:reg,sol:perm});return}}setTimeout(chunk,0)}chunk()}
+
+var KEY='pup_v1',d=ld(KEY,{reveal:true,kind:'rand',size:6,tap:'cycle',showErr:true,auto:false,best:{},solved:0,daily:{date:'',best:0},dstreak:{last:'',n:0},game:null,snd:true});
+if(!d.autoV3){d.auto=false;d.autoV3=true}if([5,6,7,8].indexOf(d.size)<0)d.size=6;if(typeof d.best!=='object'||!d.best)d.best={};
+var PAL=['#ef9a9a','#ffcc80','#fff59d','#a5d6a7','#80deea','#90caf9','#ce93d8','#f48fb1'];
+var popIdx=-1,popAt=0,shakeIdx=-1,shakeAt=0,rev=null,N=6,reg=[],sol=[],mk=[],undoS=[],secs=0,hints=3,done=false,lastT=0,tk=null,isDaily=false,cells=[],busy=false,gen=0;
+function yest(){var t=new Date();t.setDate(t.getDate()-1);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function bkey(){return isDaily?'daily':String(N)}
+function save(){d.game={n:N,reg:reg,sol:sol,mk:mk,secs:secs,hints:hints,date:isDaily?today():'',daily:isDaily};sv()}
+function validG(g){return g&&g.n>=5&&g.n<=8&&Array.isArray(g.reg)&&g.reg.length===g.n*g.n&&Array.isArray(g.mk)&&g.mk.length===g.n*g.n&&Array.isArray(g.sol)&&g.sol.length===g.n&&g.reg.every(function(v){return v>=0&&v<g.n})}
+function newPuzzle(resume){isDaily=d.kind==='daily';var n=isDaily?7:d.size;var g=resume&&validG(d.game)&&d.game.n===n&&!!d.game.daily===isDaily&&(!isDaily||d.game.date===today())?d.game:null;
+ if(g){setup(g.n,g.reg,g.sol,g.mk,g.secs|0,g.hints|0);return}
+ var my=++gen;busy=true;msg('🐕 Building a puzzle...');var rnd=isDaily?mb(hashS('pp'+today())):Math.random;
+ makePuzzle(n,rnd,function(r){if(my!==gen)return;busy=false;var m=[];for(var i=0;i<n*n;i++)m.push(0);setup(n,r.reg,r.sol,m,0,3)})}
+function setup(n,rg,sl,m,s,h){Object.keys(pend).forEach(function(k){clearTimeout(pend[k])});pend={};rev=null;N=n;reg=rg;sol=sl;mk=m;secs=s;hints=h;undoS=[];done=false;lastT=Date.now();build();if(!tk)tk=setInterval(tick,500);msg(isDaily?'📅 Daily puzzle! Same for everyone today.':'Hide one dog in every color. Tap a square to place one.');save();render();stats()}
+function tick(){var n=Date.now();if(!done&&!busy&&!document.hidden&&n-lastT<2000)secs+=(n-lastT)/1000;lastT=n;$('sT').textContent=fmtT(secs)}
+function build(){var B=$('board');B.innerHTML='';cells=[];B.style.gridTemplateColumns='repeat('+N+',minmax(0,1fr))';B.style.gridTemplateRows='repeat('+N+',minmax(0,1fr))';$('sN').textContent=N;
+ for(var i=0;i<N*N;i++){(function(i){var e=document.createElement('button');var r=Math.floor(i/N),c=i%N;e.style.background=PAL[reg[i]%PAL.length];
+  if(r>0&&reg[i-N]!==reg[i])e.style.borderTopWidth='3px';else if(r>0)e.style.borderTopWidth='1px';if(c>0&&reg[i-1]!==reg[i])e.style.borderLeftWidth='3px';else if(c>0)e.style.borderLeftWidth='1px';
+  e.style.borderColor=(r>0&&reg[i-N]===reg[i])||(c>0&&reg[i-1]===reg[i])?'rgba(38,50,56,.35)':'#263238';e.className='c';e.onclick=function(){tap(i)};B.appendChild(e);cells.push(e)})(i)}}
+function conflicts(){var bad={},dogs=[];for(var i=0;i<N*N;i++)if(mk[i]===2)dogs.push(i);
+ for(var a=0;a<dogs.length;a++)for(var b=a+1;b<dogs.length;b++){var i1=dogs[a],i2=dogs[b],r1=Math.floor(i1/N),c1=i1%N,r2=Math.floor(i2/N),c2=i2%N;if(r1===r2||c1===c2||reg[i1]===reg[i2]||(Math.abs(r1-r2)<=1&&Math.abs(c1-c2)<=1)){bad[i1]=1;bad[i2]=1}}
+ return bad}
+function blocked(){var bl={};for(var i=0;i<N*N;i++)if(mk[i]===2){var r=Math.floor(i/N),c=i%N;for(var j=0;j<N*N;j++){if(j===i)continue;var r2=Math.floor(j/N),c2=j%N;if(r===r2||c===c2||reg[i]===reg[j]||(Math.abs(r-r2)<=1&&Math.abs(c-c2)<=1))bl[j]=1}}return bl}
+function forced(bl){var f={},rows=[],cols=[],regs=[],i;for(i=0;i<N;i++){rows.push([]);cols.push([]);regs.push([])}var hasR={},hasC={},hasG={};
+ for(i=0;i<N*N;i++){var r=Math.floor(i/N),c=i%N;if(mk[i]===2){hasR[r]=1;hasC[c]=1;hasG[reg[i]]=1}else if(mk[i]!==1&&!bl[i]){rows[r].push(i);cols[c].push(i);regs[reg[i]].push(i)}}
+ for(i=0;i<N;i++){if(!hasR[i]&&rows[i].length===1)f[rows[i][0]]=1;if(!hasC[i]&&cols[i].length===1)f[cols[i][0]]=1;if(!hasG[i]&&regs[i].length===1)f[regs[i][0]]=1}return f}
+function render(){var bad=d.showErr?conflicts():{},bl=d.auto?blocked():{},fo={},dogs=0,rs={};for(var i=0;i<N*N;i++){var e=cells[i];var nowT=Date.now(),st1=false;e.className='c'+(bad[i]?' bad':'')+(i===popIdx&&nowT-popAt<700?' pop':'')+(i===shakeIdx&&nowT-shakeAt<600?' shk':'')+(rev&&rev.i===i&&nowT<rev.until&&mk[i]!==2?' rev':'');if(mk[i]===2){dogs++;e.textContent='🐶'}else if(mk[i]===1)e.innerHTML='<span class="x">✕</span>';else if(rev&&rev.i===i&&nowT<rev.until)e.innerHTML='<span class="gh">🐶</span>';else if(bl[i])e.innerHTML='<span class="bl">●</span>';else e.textContent=''}
+ $('sD').textContent=dogs;$('hl').textContent='💡 '+hints;
+ ['gK','gZ','gT','gM','gR','gA','gS'].forEach(function(id){var cmp={gR:d.reveal?'on':'off',gK:d.kind,gZ:d.size,gT:d.tap,gM:d.showErr?'on':'off',gA:d.auto?'on':'off',gS:d.snd?'on':'off'}[id];Array.prototype.forEach.call($(id).children,function(b){b.className='sg'+(b.getAttribute('data-v')===String(cmp)?' on':'')})});$('rz').style.display=d.kind==='daily'?'none':''}
+var lastI=-1,lastT2=0,pend={};
+function tap(i){if(done||busy)return;var nw=Date.now();if(i===lastI&&nw-lastT2<300)return;lastI=i;lastT2=nw;if(pend[i]){clearTimeout(pend[i]);pend[i]=null}undoS.push({i:i,v:mk[i]});var v=mk[i];mk[i]=d.tap==='dog'?(v===2?0:2):(v+1)%3;if(mk[i]===2){var good=sol[Math.floor(i/N)]===i%N;if(good){popIdx=i;popAt=Date.now();rev=null;tone(660,0,.1,'triangle',.22);tone(880,.09,.12,'triangle',.22);tone(1175,.18,.16,'triangle',.2);msg('🐶 Yes! That dog belongs there.')}
+  else if(d.reveal){pend[i]=setTimeout(function(){pend[i]=null;if(done||mk[i]!==2)return;shakeIdx=i;shakeAt=Date.now();tone(180,0,.18,'sawtooth',.14);var best=-1,bd=1e9,r0=Math.floor(i/N),c0=i%N;for(var rw=0;rw<N;rw++){var ix=rw*N+sol[rw];if(mk[ix]===2)continue;var dd=(rw-r0)*(rw-r0)+(sol[rw]-c0)*(sol[rw]-c0);if(dd<bd){bd=dd;best=ix}}
+   if(best>=0){rev={i:best,until:Date.now()+3000};setTimeout(function(){render()},3050);msg('❌ Not quite! The closest real dog spot is the faded 🐶.')}render()},1300)}}else tone(420,0,.04,'sine',.1);save();render();check()}
+function check(){var dogs=mk.filter(function(v){return v===2}).length;if(dogs!==N)return;if(Object.keys(conflicts()).length)return;win()}
+function win(){done=true;var t=Math.round(secs);d.solved++;var k=bkey(),b=d.best[k],nb=!b||t<b;if(nb)d.best[k]=t;var extra='';
+ if(isDaily){if(d.daily.date!==today()){d.daily={date:today(),best:t};d.dstreak={last:today(),n:(d.dstreak.last===yest()?d.dstreak.n+1:1)};extra=' 🔥 '+d.dstreak.n+'-day streak!'}else if(t<d.daily.best)d.daily.best=t}
+ d.game=null;sv();[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')});tone(200,.6,.12,'triangle',.25);tone(200,.8,.2,'triangle',.25);cells.forEach(function(c){c.className+=' win'});
+ msg('🎉 All the dogs are hidden! '+fmtT(t)+(nb?' · New best!':'')+extra);stats()}
+function stats(){var b=d.best[bkey()];$('stats').textContent='Best ('+(isDaily?'daily':N+'x'+N)+'): '+(b?fmtT(b):'-')+'\nPuzzles solved: '+d.solved+(d.dstreak.n&&(d.dstreak.last===today()||d.dstreak.last===yest())?'\nDaily streak: '+d.dstreak.n:'')}
+$('undo').onclick=function(){var u=undoS.pop();if(!u||done)return;mk[u.i]=u.v;save();render()};
+$('clearb').onclick=function(){if(done)return;Object.keys(pend).forEach(function(k){clearTimeout(pend[k])});pend={};rev=null;undoS=[];mk=mk.map(function(){return 0});save();render();msg('Cleared.')};
+$('hint').onclick=function(){if(done||busy||hints<=0)return;var wrong=-1,i;for(i=0;i<N*N;i++)if(mk[i]===2&&sol[Math.floor(i/N)]!==i%N){wrong=i;break}
+ hints--;secs+=30;if(wrong>=0){undoS.push({i:wrong,v:2});mk[wrong]=1;msg('💡 That dog was in the wrong spot, so I took it away. +30 seconds.')}
+ else{var rows=[];for(var r=0;r<N;r++)if(mk[r*N+sol[r]]!==2)rows.push(r);if(!rows.length){hints++;secs-=30;return}var r2=rows[Math.floor(Math.random()*rows.length)],ix=r2*N+sol[r2];undoS.push({i:ix,v:mk[ix]});mk[ix]=2;msg('💡 I placed a correct dog for you. +30 seconds.')}
+ tone(800,0,.1);save();render();check()};
+$('again').onclick=function(){d.game=null;newPuzzle(false)};
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();if(o[2])newPuzzle(true);else render()};$(id).appendChild(b)})}
+opt('gK',[['rand','Random',1],['daily','📅 Daily',1]],function(v){d.kind=v});
+opt('gZ',[[5,'5x5',1],[6,'6x6',1],[7,'7x7',1],[8,'8x8',1]],function(v){d.size=v});
+opt('gT',[['cycle','✕ then 🐶'],['dog','🐶 only']],function(v){d.tap=v});
+opt('gM',[['on','On'],['off','Off']],function(v){d.showErr=v==='on'});
+opt('gR',[['on','On'],['off','Off']],function(v){d.reveal=v==='on'});
+opt('gA',[['on','On'],['off','Off']],function(v){d.auto=v==='on'});
+opt('gS',[['on','On'],['off','Off']],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){if(confirm('Reset your saved records?')){d.best={};d.solved=0;d.daily={date:'',best:0};d.dstreak={last:'',n:0};sv();stats();msg('Records reset.')}};
+newPuzzle(true);
+
+</script></body></html>

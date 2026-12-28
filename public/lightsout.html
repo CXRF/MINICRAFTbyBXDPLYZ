@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Lights Out</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#14202c;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#ffd54f;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #ffd54f;background:transparent;color:#ffd54f;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#ffd54f;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#board{display:grid;gap:8px;width:min(92vw,380px);height:min(92vw,380px);margin:8px 0;flex:none;padding:10px;background:#16202b;border-radius:16px}
+.l{border:none;border-radius:14px;background:#2d3b4b;min-width:0;min-height:0;cursor:pointer;transition:background .15s,box-shadow .15s,transform .1s;padding:0}
+.l.on{background:radial-gradient(circle at 35% 30%,#fff9c4,#ffd54f 55%,#ffb300);box-shadow:0 0 18px 4px rgba(255,213,79,.55)}
+.l:active{transform:scale(.92)}
+.l.hh{outline:4px solid #4fc3f7;animation:hp .5s 4}@keyframes hp{50%{transform:scale(.85)}}
+.l.win{animation:wn .5s 2}@keyframes wn{50%{transform:scale(.85)}}</style></head><body>
+<h1>💡 Lights Out</h1>
+<div class="row" style="gap:14px;font-size:17px;flex-wrap:wrap"><span>Moves: <b id="sM">0</b></span><span>Par: <b id="sP">0</b></span><span id="hl">💡 5</span></div>
+<div id="board"></div>
+<div id="msg">Turn off every light!</div>
+<div class="row"><button class="b main" id="again">New Puzzle</button><button class="b" id="restart">↺ Restart</button><button class="b" id="hint">💡 Hint</button></div>
+<div class="row"><span class="lb">Puzzle</span><span id="gK"></span></div>
+<div class="row" id="rz"><span class="lb">Size</span><span id="gZ"></span></div>
+<div class="row" id="rd"><span class="lb">Level</span><span id="gD"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Tap a light to flip it and the lights right above, below, left and right of it.</li>
+<li>Turn every light off to win.</li>
+<li>Par is the number of taps the puzzle was made with. Matching it is great, and sometimes you can beat it! Tapping the same light twice cancels out.</li>
+<li>Hint (5 per puzzle) points at a light that helps. Restart brings the puzzle back to the start.</li>
+<li>Tip: start with the top row. For each light that is on in the top row, tap the light right below it. Then keep going down the rows.</li>
+<li>Daily puzzle: the same for everyone today. Solve it every day for a streak.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+var KEY='lightsout_v1',d=ld(KEY,{kind:'rand',size:5,diff:'medium',best:{},solved:0,daily:{date:'',best:0},dstreak:{last:'',n:0},snd:true});
+if(!d.v2){d.diff='easy';d.v2=true}if([3,4,5,6].indexOf(d.size)<0)d.size=5;if(['easy','medium','hard'].indexOf(d.diff)<0)d.diff='medium';if(typeof d.best!=='object'||!d.best)d.best={};
+var N=5,on=[],start=[],R={},R0={},par=0,moves=0,hints=3,done=false,isDaily=false,cells=[];
+function yest(){var t=new Date();t.setDate(t.getDate()-1);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function bkey(){return isDaily?'daily':N+d.diff}
+function toggle(a,i){var r=Math.floor(i/N),c=i%N;a[i]=!a[i];if(r>0)a[i-N]=!a[i-N];if(r<N-1)a[i+N]=!a[i+N];if(c>0)a[i-1]=!a[i-1];if(c<N-1)a[i+1]=!a[i+1]}
+function newPuzzle(){isDaily=d.kind==='daily';N=isDaily?5:d.size;var rnd=isDaily?mb(hashS('lo'+today())):Math.random,diff=isDaily?'medium':d.diff,cnt=Math.max(2,Math.round(N*N*({easy:.1,medium:.2,hard:.38}[diff])));
+ for(var tries=0;tries<50;tries++){on=[];for(var i=0;i<N*N;i++)on.push(false);var S={};while(Object.keys(S).length<cnt){var p=Math.floor(rnd()*N*N);if(S[p]){delete S[p]}else S[p]=1;toggle(on,p)}if(on.some(function(x){return x})&&Object.keys(S).length>=Math.max(2,cnt-2)){R=S;break}}
+ start=on.slice();R0=Object.assign({},R);par=Object.keys(R).length;moves=0;hints=5;done=false;buildBoard();msg(isDaily?'📅 Daily puzzle! Same for everyone today.':'Turn off every light!');stats();render()}
+function buildBoard(){var B=$('board');B.innerHTML='';cells=[];B.style.gridTemplateColumns='repeat('+N+',minmax(0,1fr))';B.style.gridTemplateRows='repeat('+N+',minmax(0,1fr))';
+ for(var i=0;i<N*N;i++){(function(i){var e=document.createElement('button');e.className='l';e.onclick=function(){tap(i)};B.appendChild(e);cells.push(e)})(i)}}
+function render(){for(var i=0;i<N*N;i++)cells[i].className='l'+(on[i]?' on':'');$('sM').textContent=moves;$('sP').textContent=par;$('hl').textContent='💡 '+hints}
+function tap(i){if(done)return;toggle(on,i);if(R[i])delete R[i];else R[i]=1;moves++;tone(300+(on.filter(function(x){return x}).length%6)*70,0,.06,'triangle',.15);render();if(!on.some(function(x){return x}))win()}
+function win(){done=true;d.solved++;var k=bkey(),b=d.best[k],nb=!b||moves<b;if(nb)d.best[k]=moves;var extra='';
+ if(isDaily){if(d.daily.date!==today()){d.daily={date:today(),best:moves};d.dstreak={last:today(),n:(d.dstreak.last===yest()?d.dstreak.n+1:1)};extra=' 🔥 '+d.dstreak.n+'-day streak!'}else if(moves<d.daily.best)d.daily.best=moves}
+ sv();[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')});cells.forEach(function(c){c.className+=' win'});
+ msg('🎉 All lights are off in '+moves+' moves'+(moves<=par?' (par!)':' (par was '+par+')')+'.'+(nb?' New best!':'')+extra);stats()}
+function doHint(){if(done||hints<=0)return;var ks=Object.keys(R);if(!ks.length)return;hints--;var i=+ks[Math.floor(Math.random()*ks.length)];cells[i].className+=' hh';$('hl').textContent='💡 '+hints;msg('💡 Tap the blinking light.');tone(800,0,.1)}
+function stats(){var b=d.best[bkey()];$('stats').textContent='Best ('+(isDaily?'daily':N+'x'+N+' '+d.diff)+'): '+(b?b+' moves':'-')+'\nPuzzles solved: '+d.solved+(d.dstreak.n&&(d.dstreak.last===today()||d.dstreak.last===yest())?'\nDaily streak: '+d.dstreak.n:'')}
+$('again').onclick=newPuzzle;$('restart').onclick=function(){on=start.slice();R=Object.assign({},R0);moves=0;done=false;render();msg('Restarted.')};
+$('hint').onclick=doHint;
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();ui();if(o[2]!==false)newPuzzle()};$(id).appendChild(b)})}
+opt('gK',[['rand','Random'],['daily','📅 Daily']],function(v){d.kind=v});
+opt('gZ',[[3,'3x3'],[4,'4x4'],[5,'5x5'],[6,'6x6']],function(v){d.size=v});
+opt('gD',[['easy','Easy'],['medium','Medium'],['hard','Hard']],function(v){d.diff=v});
+opt('gS',[['on','On'],['off','Off',false]],function(v){d.snd=v==='on'});
+function ui(){var cmp={gK:d.kind,gZ:d.size,gD:d.diff,gS:d.snd?'on':'off'};for(var id in cmp)Array.prototype.forEach.call($(id).children,function(b){b.className='sg'+(b.getAttribute('data-v')===String(cmp[id])?' on':'')});$('rz').style.display=$('rd').style.display=d.kind==='daily'?'none':''}
+$('clr').onclick=function(){if(confirm('Reset your saved records?')){d.best={};d.solved=0;d.daily={date:'',best:0};d.dstreak={last:'',n:0};sv();stats();msg('Records reset.')}};
+ui();newPuzzle();
+
+</script></body></html>

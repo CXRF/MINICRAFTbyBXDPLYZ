@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Shape Smash</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#121a27;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#29b6f6;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #29b6f6;background:transparent;color:#29b6f6;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#29b6f6;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#cv{width:min(94vw,360px);height:auto;aspect-ratio:360/560;background:linear-gradient(#1b2433,#121a27);border-radius:14px;touch-action:none;margin:6px 0;flex:none;display:block}</style></head><body>
+<h1>💎 Shape Smash</h1>
+<canvas id="cv" width="360" height="560"></canvas>
+<div id="msg">Drag a shape onto the grid. Fill a whole row or column to smash it!</div>
+<div class="row"><button class="b" id="undo">↩ Undo (1)</button><button class="b" id="shuf">🔀 New shapes (1)</button><button class="b main" id="again">New Game</button></div>
+<div class="row"><span class="lb">Shapes</span><span id="gD"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Drag one of the three shapes from the bottom onto the grid. The shape floats above your finger so you can see where it lands.</li>
+<li>Fill a whole row or a whole column to smash it and score points. Smash several lines at once for a big bonus.</li>
+<li>Smash lines on back-to-back moves to build a combo.</li>
+<li>Shapes can't be turned around. When none of your shapes fit anywhere, the game is over.</li>
+<li>Undo (1 per game) takes back your last move. New shapes (1 per game) swaps your 3 shapes for 3 new ones.</li>
+<li>Shapes: Friendly always gives you at least one shape that fits. Tricky is totally random.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+var KEY='shapesmash_v1',d=ld(KEY,{diff:'friendly',best:0,games:0,bestCombo:0,lines:0,snd:true});
+if(['friendly','tricky'].indexOf(d.diff)<0)d.diff='friendly';
+var cv=$('cv'),c=cv.getContext('2d'),W=360,H=560,CS=42,BX=12,BY=62,TS=24,TY=440;
+var PAT=[['#'],['##'],['#','#'],['###'],['#','#','#'],['####'],['#','#','#','#'],['#####'],['#','#','#','#','#'],['##','##'],['###','###','###'],['###','###'],['##','##','##'],
+ ['##','#.'],['##','.#'],['#.','##'],['.#','##'],['###','#..','#..'],['###','..#','..#'],['#..','#..','###'],['..#','..#','###'],
+ ['###','.#.'],['.#.','###'],['#.','##','#.'],['.#','##','.#'],['.##','##.'],['##.','.##'],['#.','##','.#'],['.#','##','#.'],
+ ['#.','#.','##'],['.#','.#','##'],['##','#.','#.'],['##','.#','.#'],['###','#..'],['###','..#'],['#..','###'],['..#','###']];
+var SHAPES=PAT.map(function(p){var cs=[];p.forEach(function(row,r){for(var k=0;k<row.length;k++)if(row[k]==='#')cs.push([r,k])});return {cells:cs,h:p.length,w:p[0].length,n:cs.length}});
+var COL=['#ef5350','#ffa726','#ffee58','#66bb6a','#29b6f6','#7e57c2','#ec407a'];
+var grid,tray,score,combo,bestC,over,drag=null,fx=[],floats=[],undoSnap=null,undoLeft,shufLeft,lastLines=0;
+function wt(s){return s.n===1?1:s.n===9?.8:s.n===5&&s.w!==s.h?1.2:s.n===5?1.4:s.n===4?2.2:s.n===2?2.4:2.6}
+function pick(){var tot=0;SHAPES.forEach(function(s){tot+=wt(s)});var r=Math.random()*tot;for(var i=0;i<SHAPES.length;i++){r-=wt(SHAPES[i]);if(r<=0)return i}return 0}
+function canPlace(s,r,k){for(var i=0;i<s.cells.length;i++){var rr=r+s.cells[i][0],cc=k+s.cells[i][1];if(rr<0||rr>7||cc<0||cc>7||grid[rr*8+cc])return false}return true}
+function fitsAnywhere(s){for(var r=0;r<8;r++)for(var k=0;k<8;k++)if(canPlace(s,r,k))return true;return false}
+function newTray(){for(var tries=0;tries<200;tries++){var t=[];for(var i=0;i<3;i++)t.push({s:SHAPES[pick()],col:Math.floor(Math.random()*COL.length)});if(d.diff==='tricky'||t.some(function(x){return fitsAnywhere(x.s)})){tray=t;return}}tray=[{s:SHAPES[0],col:0},{s:SHAPES[0],col:1},{s:SHAPES[0],col:2}]}
+function reset(){grid=[];for(var i=0;i<64;i++)grid.push(0);score=0;combo=0;bestC=0;over=false;drag=null;fx=[];floats=[];undoSnap=null;undoLeft=1;shufLeft=1;newTray();msg('Drag a shape onto the grid. Fill a whole row or column to smash it!');stats();btns()}
+function btns(){$('undo').textContent='↩ Undo ('+undoLeft+')';$('shuf').textContent='🔀 New shapes ('+shufLeft+')';$('undo').disabled=!undoSnap||undoLeft<=0||over&&false;$('shuf').disabled=shufLeft<=0||over}
+function snap(){return {g:grid.slice(),t:tray.map(function(x){return x&&{s:x.s,col:x.col}}),sc:score,cb:combo}}
+function doPlace(slot,r,k){var x=tray[slot];undoSnap=snap();x.s.cells.forEach(function(p){grid[(r+p[0])*8+r*0+k+p[1]]=x.col+1});score+=x.s.n;tray[slot]=null;
+ var rows=[],cols=[],i,j;for(i=0;i<8;i++){var fr=true,fc=true;for(j=0;j<8;j++){if(!grid[i*8+j])fr=false;if(!grid[j*8+i])fc=false}if(fr)rows.push(i);if(fc)cols.push(i)}
+ var L=rows.length+cols.length;
+ if(L){var clr={};rows.forEach(function(rw){for(j=0;j<8;j++)clr[rw*8+j]=1});cols.forEach(function(cl){for(j=0;j<8;j++)clr[j*8+cl]=1});
+  Object.keys(clr).forEach(function(q){fx.push({r:Math.floor(q/8),c:q%8,col:grid[q]-1,t:Date.now()});grid[q]=0});combo++;bestC=Math.max(bestC,combo);var pts=10*L*(L+1)/2+(combo>1?(combo-1)*10:0);score+=pts;d.lines+=L;d.bestCombo=Math.max(d.bestCombo,combo);
+  floats.push({t:'+'+pts+(L>1?'  '+L+' LINES!':'')+(combo>1?'  x'+combo+' combo':''),x:W/2,y:BY+170,at:Date.now()});for(i=0;i<L;i++)tone(520+i*110+Math.min(combo,6)*40,i*.07,.14,'triangle',.2)}
+ else{combo=0;tone(330,0,.07,'triangle',.14)}
+ if(tray.every(function(t){return !t}))newTray();
+ if(!tray.some(function(t){return t&&fitsAnywhere(t.s)}))endGame();btns()}
+function endGame(){over=true;d.games++;var nb=score>d.best;if(nb)d.best=score;sv();[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)});msg('Game over! Score '+score+(nb?' · New best! 🏆':'')+'. Tap New Game.');stats();btns()}
+function stats(){$('stats').textContent='Best score: '+d.best+'\nBest combo: '+d.bestCombo+'\nLines smashed: '+d.lines+'\nGames played: '+d.games}
+function gem(x,y,s,col,a){c.globalAlpha=a==null?1:a;var g=c.createLinearGradient(x,y,x,y+s);g.addColorStop(0,'#fff');g.addColorStop(.18,col);g.addColorStop(1,col);c.fillStyle=col;rr(x+1,y+1,s-2,s-2,Math.max(3,s*.18));c.fill();c.fillStyle='rgba(255,255,255,.35)';rr(x+s*.14,y+s*.1,s*.72,s*.22,s*.1);c.fill();c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x+s*.12,y+s*.82,s*.76,s*.08);c.globalAlpha=1}
+function rr(x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y)}
+function slotRect(i){return {x:12+i*112,y:TY,w:112,h:110}}
+function dragTarget(){if(!drag)return null;var s=tray[drag.slot].s,cx=drag.x,cy=drag.y-76,r=Math.round((cy-s.h*CS/2-BY)/CS),k=Math.round((cx-s.w*CS/2-BX)/CS);return {r:r,k:k,ok:canPlace(s,r,k)}}
+function draw(){requestAnimationFrame(draw);c.clearRect(0,0,W,H);
+ c.fillStyle='#fff';c.font='bold 34px system-ui';c.textAlign='center';c.fillText(score,W/2,42);c.font='13px system-ui';c.fillStyle='#9ab';c.textAlign='left';c.fillText('BEST '+d.best,14,24);c.textAlign='right';c.fillText(combo>1?'COMBO x'+combo:'',W-14,24);
+ c.fillStyle='#223044';rr(BX-4,BY-4,CS*8+8,CS*8+8,12);c.fill();
+ var tg=dragTarget(),hl={};
+ if(tg&&tg.ok){var tmp=grid.slice();tray[drag.slot].s.cells.forEach(function(p){tmp[(tg.r+p[0])*8+tg.k+p[1]]=9});for(var i=0;i<8;i++){var fr=true,fc=true;for(var j=0;j<8;j++){if(!tmp[i*8+j])fr=false;if(!tmp[j*8+i])fc=false}if(fr)for(j=0;j<8;j++)hl[i*8+j]=1;if(fc)for(j=0;j<8;j++)hl[j*8+i]=1}}
+ for(var r=0;r<8;r++)for(var k=0;k<8;k++){var x=BX+k*CS,y=BY+r*CS;c.fillStyle=hl[r*8+k]?'#34506e':'#2c3b52';rr(x+1.5,y+1.5,CS-3,CS-3,6);c.fill();var v=grid[r*8+k];if(v)gem(x,y,CS,COL[v-1])}
+ if(tg&&tg.ok){tray[drag.slot].s.cells.forEach(function(p){gem(BX+(tg.k+p[1])*CS,BY+(tg.r+p[0])*CS,CS,COL[tray[drag.slot].col],.45)})}
+ var now=Date.now();fx=fx.filter(function(f){return now-f.t<320});fx.forEach(function(f){var a=1-(now-f.t)/320,s=CS*(1+.3*(1-a));gem(BX+f.c*CS-(s-CS)/2,BY+f.r*CS-(s-CS)/2,s,COL[f.col],a)});
+ for(var i2=0;i2<3;i2++){var sr=slotRect(i2);c.fillStyle='rgba(255,255,255,.05)';rr(sr.x+4,sr.y,sr.w-8,sr.h,12);c.fill();var t=tray[i2];if(!t||(drag&&drag.slot===i2))continue;var s=t.s,ox=sr.x+sr.w/2-s.w*TS/2,oy=sr.y+sr.h/2-s.h*TS/2;var dim=!fitsAnywhere(s);s.cells.forEach(function(p){gem(ox+p[1]*TS,oy+p[0]*TS,TS,COL[t.col],dim?.4:1)})}
+ if(drag){var ds=tray[drag.slot].s,dx=drag.x-ds.w*CS/2,dy=drag.y-76-ds.h*CS/2;ds.cells.forEach(function(p){gem(dx+p[1]*CS,dy+p[0]*CS,CS,COL[tray[drag.slot].col],.95)})}
+ floats=floats.filter(function(f){return now-f.at<1100});floats.forEach(function(f){var a=1-(now-f.at)/1100;c.globalAlpha=a;c.fillStyle='#fff59d';c.font='bold 22px system-ui';c.textAlign='center';c.fillText(f.t,f.x,f.y-(1-a)*40);c.globalAlpha=1});
+ if(over){c.fillStyle='rgba(0,0,0,.55)';c.fillRect(0,BY+120,W,120);c.fillStyle='#fff';c.textAlign='center';c.font='bold 32px system-ui';c.fillText('No more moves!',W/2,BY+170);c.font='20px system-ui';c.fillText('Score '+score,W/2,BY+205)}}
+function pos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();if(over)return;var p=pos(e);for(var i=0;i<3;i++){var sr=slotRect(i);if(tray[i]&&p.x>=sr.x&&p.x<sr.x+sr.w&&p.y>=sr.y-20&&p.y<sr.y+sr.h+20){drag={slot:i,x:p.x,y:p.y};try{cv.setPointerCapture(e.pointerId)}catch(er){}tone(600,0,.04,'sine',.1);return}}});
+cv.addEventListener('pointermove',function(e){if(!drag)return;e.preventDefault();var p=pos(e);drag.x=p.x;drag.y=p.y});
+function endDrag(e,cancel){if(!drag)return;var tg=dragTarget(),slot=drag.slot;drag=null;if(!cancel&&tg&&tg.ok)doPlace(slot,tg.r,tg.k);else if(!cancel)tone(200,0,.05,'square',.08)}
+cv.addEventListener('pointerup',function(e){endDrag(e,false)});cv.addEventListener('pointercancel',function(e){endDrag(e,true)});
+$('undo').onclick=function(){if(!undoSnap||undoLeft<=0||drag)return;grid=undoSnap.g;tray=undoSnap.t;score=undoSnap.sc;combo=undoSnap.cb;undoSnap=null;undoLeft--;over=false;fx=[];btns();msg('Undone!')};
+$('shuf').onclick=function(){if(shufLeft<=0||over||drag)return;shufLeft--;newTray();undoSnap=null;if(!tray.some(function(t){return fitsAnywhere(t.s)}))endGame();btns();msg('New shapes!')};
+$('again').onclick=reset;
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();ui();if(o[2]!==false)reset()};$(id).appendChild(b)})}
+opt('gD',[['friendly','Friendly'],['tricky','Tricky']],function(v){d.diff=v});
+opt('gS',[['on','On'],['off','Off',false]],function(v){d.snd=v==='on'});
+function ui(){var cmp={gD:d.diff,gS:d.snd?'on':'off'};for(var id in cmp)Array.prototype.forEach.call($(id).children,function(b){b.className='sg'+(b.getAttribute('data-v')===cmp[id]?' on':'')})}
+$('clr').onclick=function(){if(confirm('Reset your saved records?')){d.best=0;d.bestCombo=0;d.lines=0;d.games=0;sv();stats();msg('Records reset.')}};
+ui();reset();requestAnimationFrame(draw);
+
+</script></body></html>
