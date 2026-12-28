@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brick Breaker</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#3a1f2a,#14080c 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#ef5350}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #ef5350;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#ef5350}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#cv{width:min(360px,94vw);height:auto;aspect-ratio:2/3;background:#0d1220;border-radius:16px;border:3px solid #ef5350;touch-action:none;margin:6px 0;display:block}
+#msg{text-align:center;padding:0 8px}
+#edg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(360px,94vw);margin:8px 0;background:#0d1220;padding:6px;border-radius:12px;border:3px solid #ef5350}
+.ec{height:26px;min-width:0;border:0;border-radius:4px;background:rgba(255,255,255,.08);padding:0}
+.ec.h2{box-shadow:inset 0 -8px 0 rgba(0,0,0,.45)}
+.eb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(380px,96vw)}.eb .btn{width:auto;flex:1;min-width:100px;padding:10px;font-size:15px}
+</style></head><body>
+<h1>🧱 Brick Breaker</h1><p class="s">Bounce the ball and smash every brick!</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Drag your finger (or move the mouse, or use the left and right arrow keys) to slide the paddle.</li>
+<li>Tap the screen (or press the space bar) to launch the ball. Bounce it off the paddle to hit the bricks.</li>
+<li>Clear every brick to go to the next level. Later levels have more rows and tougher bricks that take two hits.</li>
+<li>Every 5th level is a BOSS level. A big purple boss slides across the top and drops bombs. Dodge the bombs with your paddle (a bomb hit costs a life) and hit the boss with the ball or lasers until its health bar is empty.</li>
+<li>Sound style: pick Classic, Arcade, Soft or Retro.</li>
+<li>You have 3 lives. If your last ball falls past the paddle, you lose one.</li>
+<li>Sometimes a brick drops a capsule. Catch it with the paddle: W makes your paddle wider, S slows the ball, M splits the ball into many balls, Z gives you lasers that shoot bricks for 8 seconds, and a heart gives an extra life.</li>
+<li>Level Editor: tap squares to build your own level. One tap makes a normal brick, two taps makes a tough brick (two hits), and three taps clears it. You have 5 slots, so you can save 5 different levels. Play one, or tap Play all my levels to play them in a row.</li>
+<li>Share: tap Share this level to send a link. When a friend opens it, your level is saved in one of their slots. You can also paste a level code and tap Import.</li>
+<li>Difficulty: Easy has a wide paddle and slow ball. Hard has a small paddle and a fast ball. Your best score for each difficulty is saved.</li>
+</ul></details>
+<div class="opt"><span class="lb">Screen</span><span id="gV"></span></div>
+<div class="opt" id="dfw"><span class="lb">Difficulty</span><span id="gL"></span></div>
+<div class="opt"><span class="lb">Sound style</span><span id="gF"></span></div>
+<div id="msg">Tap to launch the ball!</div>
+<div id="play"><canvas id="cv"></canvas>
+<div class="row"><div class="box">Score<b id="sS">0</b></div><div class="box">Lives<b id="sV">3</b></div><div class="box">Level<b id="sN">1</b></div><div class="box">Best<b id="sB">0</b></div></div></div>
+<div id="ed" style="display:none;flex-direction:column;align-items:center"><div id="edg"></div>
+<div class="opt"><span class="lb">My level slot (● means it has bricks)</span><span id="gS"></span></div>
+<div class="eb"><button class="btn main" id="edplay">▶ Play this level</button><button class="btn main" id="edall" style="background:#43a047">▶▶ Play all my levels</button></div>
+<div class="eb"><button class="btn" id="edshare">🔗 Share this level</button></div>
+<div class="eb"><input id="impc" type="text" placeholder="Paste a level code here" style="flex:2;min-width:150px;padding:10px;font-size:14px;border-radius:10px;border:2px solid #ef5350;background:#1a0f12;color:#fff;-webkit-user-select:text;user-select:text"><button class="btn" id="impb">📥 Import</button></div>
+<div class="eb"><button class="btn" id="edrand">🎲 Random</button><button class="btn" id="edclr">🗑 Clear all</button></div></div>
+<div id="acts">
+<button class="btn main" id="again">New Game</button>
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+var rArm=false,rT=null;
+function askReset(){var b=$('clr');if(!rArm){rArm=true;b.textContent='Tap again to confirm';b.style.background='#c62828';rT=setTimeout(function(){rArm=false;b.textContent='Reset Records';b.style.background='';},3000);return false;}clearTimeout(rT);rArm=false;b.style.background='';b.textContent='Records reset!';setTimeout(function(){b.textContent='Reset Records';},1500);return true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='brickbreaker_save_v1',d={best:{},games:0,top:0,level:'normal',slots:[],slot:0,sfx:'classic',snd:true},DF={easy:{pw:96,sp:270},normal:{pw:76,sp:330},hard:{pw:58,sp:400}},
+ W=360,H=540,PY=H-44,PH=12,BR=7,BCOL=8,BWD=40,BHT=18,GAP=3,ER=10,cv=$('cv'),c=cv.getContext('2d'),RC=['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#ec407a','#26c6da','#8d6e63','#9ccc65'],
+ boss=null,bombs=[],bombT=0,st='ready',px=W/2,balls=[],spd=330,bricks=[],caps=[],bolts=[],score=0,lives=3,lvl=1,wideT=0,laserT=0,fireT=0,lt=0,keys={},custom=false,view='play',plist=[0],pi=0;
+cv.width=W;cv.height=H;
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.games=x.games|0;d.top=x.top|0;d.snd=x.snd!==false;if(DF[x.level])d.level=x.level;if(x.best&&typeof x.best==='object')d.best=x.best;var fix=function(a){return Array.isArray(a)&&a.length===BCOL*ER?a.map(function(v){return v===2?2:v===1?1:0;}):null;};
+ if(Array.isArray(x.slots))x.slots.slice(0,5).forEach(function(s){var f=fix(s);d.slots.push(f||blankL());});else{var o=fix(x.cl);if(o)d.slots.push(o);}
+ if(x.slot>=0&&x.slot<5)d.slot=x.slot|0;if(['classic','arcade','soft','retro'].indexOf(x.sfx)>-1)d.sfx=x.sfx;}}catch(e){}
+ while(d.slots.length<5)d.slots.push(blankL());}
+function blankL(){var a=[];for(var i=0;i<BCOL*ER;i++)a.push(0);return a;}
+function cl(){return d.slots[d.slot];}
+function hasB(a){return a.some(function(v){return v>0;});}
+function msg(t){$('msg').textContent=t;}
+function tn(f,l,v,t0,ty){var m={classic:['triangle',1,1],arcade:['square',1.35,.55],soft:['sine',.8,1],retro:['sawtooth',1,.55]}[d.sfx]||['triangle',1,1];tone(f*m[1],l,v*m[2],t0,(ty&&ty!=='triangle')?ty:m[0]);}
+function pw(){return DF[d.level].pw*(wideT>0?1.5:1);}
+function baseSpd(){return DF[d.level].sp+(custom?0:(lvl-1)*14);}
+function stats(){$('sS').textContent=score;$('sV').textContent=lives;$('sN').textContent=custom?('Mine '+(pi+1)+'/'+plist.length):lvl;$('sB').textContent=d.best[d.level]|0;sndBtn();
+ Array.prototype.forEach.call($('gL').children,function(b){b.className='sg'+(b.getAttribute('data-v')===d.level?' on':'');});
+ Array.prototype.forEach.call($('gF').children,function(b){b.className='sg'+(b.getAttribute('data-v')===d.sfx?' on':'');});
+ Array.prototype.forEach.call($('gV').children,function(b){b.className='sg'+(b.getAttribute('data-v')===view?' on':'');});}
+function isBossLvl(){return !custom&&lvl%5===0;}
+function build(){bricks=[];boss=null;bombs=[];bombT=1.5;var x0=(W-(BCOL*(BWD+GAP)-GAP))/2;
+ if(custom){var cur=d.slots[plist[pi]];for(var r=0;r<ER;r++)for(var k=0;k<BCOL;k++){var v=cur[r*BCOL+k];if(v>0)bricks.push({x:x0+k*(BWD+GAP),y:56+r*(BHT+GAP),w:BWD,h:BHT,hp:v,col:RC[r%RC.length],r:r,rows:ER});}return;}
+ if(isBossLvl()){var mh=14+Math.floor(lvl/5)*4;boss={x:W/2-60,y:60,w:120,h:36,hp:mh,max:mh,vx:80+lvl*3,flash:0};[0,2,3,5,7].forEach(function(kb){bricks.push({x:x0+kb*(BWD+GAP),y:116,w:BWD,h:BHT,hp:1,col:RC[(kb+3)%RC.length],r:0,rows:2});});return;}
+ var rows=Math.min(4+lvl,9);for(var r2=0;r2<rows;r2++)for(var k2=0;k2<BCOL;k2++)bricks.push({x:x0+k2*(BWD+GAP),y:56+r2*(BHT+GAP),w:BWD,h:BHT,hp:(lvl>=3&&r2<Math.min(lvl-1,3))?2:1,col:RC[r2%RC.length],r:r2,rows:rows});}
+function ready(){st='ready';caps=[];bolts=[];bombs=[];laserT=0;spd=baseSpd();balls=[{x:px,y:PY-PH/2-BR,vx:0,vy:0}];}
+function newGame(){if(custom)pi=0;score=0;lives=3;lvl=1;wideT=0;px=W/2;build();ready();msg(custom?'Playing your own level! Tap to launch.':'Tap to launch the ball!');stats();}
+function launch(){if(st!=='ready')return;st='play';var a=(Math.random()*2-1)*.5;balls[0].vx=Math.sin(a)*spd;balls[0].vy=-Math.cos(a)*spd;msg(custom?'Smash your bricks!':'Smash them all!');tn(600,.06,.15,0);}
+function over(){st='over';if(!custom){d.games++;var nb=score>(d.best[d.level]|0);if(nb)d.best[d.level]=score;if(lvl>d.top)d.top=lvl;save();msg('Game over! Score '+score+' (level '+lvl+').'+(nb&&score>0?' New best!':'')+' Tap New Game.');}else msg('Game over on your level! Score '+score+'. Tap New Game to retry.');
+ [300,240,180].forEach(function(f,k){tn(f,.2,.25,k*.12,'sawtooth');});stats();}
+function loseBall(){lives--;tn(200,.25,.25,0,'sawtooth');wideT=0;if(lives<=0){lives=0;over();return;}ready();msg('Oops! '+lives+(lives===1?' life':' lives')+' left. Tap to launch.');stats();}
+function drop(b){if(Math.random()<.15){var t=['W','S','L','M','Z'][Math.floor(Math.random()*5)];caps.push({x:b.x+b.w/2,y:b.y,t:t});}}
+function hitBoss(){if(!boss)return;boss.hp--;boss.flash=.15;score+=25;tn(200,.08,.2,0,'square');$('sS').textContent=score;if(boss.hp<=0){score+=200;boss=null;bombs=[];bricks=[];[523,659,784,1047,1318].forEach(function(f,k){tn(f,.18,.25,k*.08);});$('sS').textContent=score;}}
+function bombHit(){lives--;bombs=[];tn(160,.3,.3,0,'sawtooth');if(lives<=0){lives=0;balls=[];over();return;}msg('💥 A bomb hit you! '+lives+(lives===1?' life':' lives')+' left.');stats();}
+function hitBrick(i){var b=bricks[i];b.hp--;if(b.hp<=0){score+=10+(b.rows-b.r)*2;bricks.splice(i,1);drop(b);tn(500+(b.r%8)*60,.06,.15,0);}else{score+=2;tn(330,.05,.12,0);}$('sS').textContent=score;}
+function split(){var add=[];balls.forEach(function(b){if(balls.length+add.length>=8)return;[-.55,.55].forEach(function(a){if(balls.length+add.length>=8)return;var cs=Math.cos(a),sn=Math.sin(a);add.push({x:b.x,y:b.y,vx:b.vx*cs-b.vy*sn,vy:b.vx*sn+b.vy*cs});});});balls=balls.concat(add);}
+function update(dt){var sp=480;if(keys.ArrowLeft)px-=sp*dt;if(keys.ArrowRight)px+=sp*dt;var hw=pw()/2;px=Math.max(hw,Math.min(W-hw,px));if(wideT>0)wideT-=dt;
+ caps.forEach(function(q){q.y+=130*dt;});
+ caps=caps.filter(function(q){if(q.y>=PY-PH/2&&q.y<=PY+PH&&Math.abs(q.x-px)<=pw()/2+10){if(q.t==='W')wideT=10;else if(q.t==='S'){spd=Math.max(200,spd*.78);balls.forEach(function(b){var m=Math.hypot(b.vx,b.vy)||1;b.vx*=spd/m;b.vy*=spd/m;});}else if(q.t==='L'){lives=Math.min(5,lives+1);}else if(q.t==='M'){if(st==='play')split();}else if(q.t==='Z'){laserT=8;}
+  tn(900,.1,.2,0);tn(1200,.1,.2,.08);stats();return false;}return q.y<H+20;});
+ if(st==='ready'){balls[0].x=px;balls[0].y=PY-PH/2-BR;}
+ if(laserT>0&&st==='play'){laserT-=dt;fireT-=dt;if(fireT<=0){fireT=.32;bolts.push({x:px-pw()/2+6,y:PY-8},{x:px+pw()/2-6,y:PY-8});tn(1000,.03,.06,0,'square');}}
+ bolts.forEach(function(b){b.y-=560*dt;});
+ bolts=bolts.filter(function(b){if(b.y<0)return false;for(var i=0;i<bricks.length;i++){var k=bricks[i];if(b.x>=k.x&&b.x<=k.x+k.w&&b.y<=k.y+k.h&&b.y>=k.y-6){hitBrick(i);return false;}}return true;});
+ if(boss&&st==='play'){boss.x+=boss.vx*dt;if(boss.x<0){boss.x=0;boss.vx=Math.abs(boss.vx);}if(boss.x+boss.w>W){boss.x=W-boss.w;boss.vx=-Math.abs(boss.vx);}if(boss.flash>0)boss.flash-=dt;bombT-=dt;if(bombT<=0){bombT=Math.max(1.1,1.9-lvl*.04);bombs.push({x:boss.x+boss.w/2+(Math.random()-.5)*boss.w*.6,y:boss.y+boss.h});}
+  bolts=bolts.filter(function(b){if(b.x>=boss.x&&b.x<=boss.x+boss.w&&b.y<=boss.y+boss.h&&b.y>=boss.y){hitBoss();return false;}return true;});}
+ bombs.forEach(function(b){b.y+=165*dt;});var bhit=false;bombs=bombs.filter(function(b){if(b.y>=PY-PH/2&&b.y<=PY+PH&&Math.abs(b.x-px)<=pw()/2+8){bhit=true;return false;}return b.y<H+10;});if(bhit&&st==='play'){bombHit();if(st==='over')return;}
+ if(st!=='play')return;
+ for(var bi=balls.length-1;bi>=0;bi--){var ball=balls[bi];ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  if(ball.x<BR){ball.x=BR;ball.vx=Math.abs(ball.vx);}if(ball.x>W-BR){ball.x=W-BR;ball.vx=-Math.abs(ball.vx);}if(ball.y<BR){ball.y=BR;ball.vy=Math.abs(ball.vy);}
+  if(ball.vy>0&&ball.y+BR>=PY-PH/2&&ball.y+BR<=PY+PH&&Math.abs(ball.x-px)<=pw()/2+BR){var rel=Math.max(-1,Math.min(1,(ball.x-px)/(pw()/2)));ball.y=PY-PH/2-BR;ball.vx=rel*spd*.9;ball.vy=-Math.sqrt(Math.max(spd*spd-ball.vx*ball.vx,(spd*.45)*(spd*.45)));tn(420,.05,.12,0);}
+  for(var i=0;i<bricks.length;i++){var b=bricks[i],cx=Math.max(b.x,Math.min(ball.x,b.x+b.w)),cy=Math.max(b.y,Math.min(ball.y,b.y+b.h)),dx=ball.x-cx,dy=ball.y-cy;
+   if(dx*dx+dy*dy<BR*BR){if(Math.abs(dx)>Math.abs(dy)){ball.vx=dx>0?Math.abs(ball.vx):-Math.abs(ball.vx);}else{ball.vy=dy>0?Math.abs(ball.vy):-Math.abs(ball.vy);if(dx===0&&dy===0)ball.vy=-ball.vy;}hitBrick(i);break;}}
+  if(boss){var bcx=Math.max(boss.x,Math.min(ball.x,boss.x+boss.w)),bcy=Math.max(boss.y,Math.min(ball.y,boss.y+boss.h)),bdx=ball.x-bcx,bdy=ball.y-bcy;if(bdx*bdx+bdy*bdy<BR*BR){if(Math.abs(bdx)>Math.abs(bdy)){ball.vx=bdx>0?Math.abs(ball.vx):-Math.abs(ball.vx);}else{ball.vy=bdy>0?Math.abs(ball.vy):-Math.abs(ball.vy);if(bdx===0&&bdy===0)ball.vy=-ball.vy;}hitBoss();}}
+  if(ball.y>H+BR)balls.splice(bi,1);}
+ if(st==='play'&&!balls.length){loseBall();return;}
+ if(st==='play'&&!bricks.length&&!boss){if(custom){score+=50;[523,659,784,1047].forEach(function(f,k){tn(f,.18,.2,k*.1);});if(pi<plist.length-1){pi++;build();ready();msg('🎉 Your level is clear! +50. Next: your level '+(pi+1)+' of '+plist.length+'. Tap to launch.');stats();return;}st='over';msg('🎉 You beat '+(plist.length>1?'all your levels':'your own level')+'! Score '+score+'. Tap New Game to play again.');stats();return;}
+  var wasBoss=((lvl%5)===0);lvl++;score+=50;build();ready();msg((wasBoss?'👑 BOSS DEFEATED! +250. ':'🎉 Level '+(lvl-1)+' clear! +50. ')+'Tap to launch level '+lvl+(isBossLvl()?'. ⚠️ BOSS LEVEL next: hit the boss and dodge its bombs!':'.'));[523,659,784].forEach(function(f,k){tn(f,.15,.2,k*.1);});stats();}}
+function draw(){c.fillStyle='#0d1220';c.fillRect(0,0,W,H);
+ bricks.forEach(function(b){c.fillStyle=b.col;c.fillRect(b.x,b.y,b.w,b.h);if(b.hp>1){c.fillStyle='rgba(0,0,0,.35)';c.fillRect(b.x,b.y+b.h-6,b.w,6);}c.fillStyle='rgba(255,255,255,.25)';c.fillRect(b.x,b.y,b.w,4);});
+ if(boss){var bf=boss.flash>0;c.fillStyle=bf?'#fff':'#7b1fa2';c.fillRect(boss.x,boss.y,boss.w,boss.h);c.fillStyle=bf?'#eee':'#9c27b0';c.fillRect(boss.x,boss.y,boss.w,8);c.fillStyle='#fff';c.beginPath();c.arc(boss.x+boss.w*.3,boss.y+16,7,0,7);c.arc(boss.x+boss.w*.7,boss.y+16,7,0,7);c.fill();c.fillStyle='#d50000';c.beginPath();c.arc(boss.x+boss.w*.3+2,boss.y+17,3.3,0,7);c.arc(boss.x+boss.w*.7+2,boss.y+17,3.3,0,7);c.fill();c.fillStyle='#212121';c.fillRect(boss.x+boss.w*.3,boss.y+27,boss.w*.4,5);
+  c.fillStyle='#37474f';c.fillRect(20,H-14,W-40,6);c.fillStyle='#e53935';c.fillRect(20,H-14,(W-40)*boss.hp/boss.max,6);}
+ bombs.forEach(function(b){c.fillStyle='#212121';c.beginPath();c.arc(b.x,b.y,8,0,7);c.fill();c.fillStyle='#ff5252';c.beginPath();c.arc(b.x-2,b.y-2,2.4,0,7);c.fill();});
+ var CC={W:'#26c6da',S:'#1e88e5',L:'#e53935',M:'#ab47bc',Z:'#ff7043'};
+ caps.forEach(function(q){c.fillStyle=CC[q.t];c.beginPath();c.arc(q.x,q.y,11,0,7);c.fill();c.fillStyle='#fff';c.font='bold 14px system-ui';c.textAlign='center';c.fillText(q.t==='L'?'♥':q.t,q.x,q.y+5);});
+ c.fillStyle='#ff5252';bolts.forEach(function(b){c.fillRect(b.x-1.5,b.y-8,3,12);});
+ c.fillStyle=wideT>0?'#26c6da':'#fff';c.fillRect(px-pw()/2,PY-PH/2,pw(),PH);if(laserT>0){c.fillStyle='#ff7043';c.fillRect(px-pw()/2,PY-PH/2-5,8,6);c.fillRect(px+pw()/2-8,PY-PH/2-5,8,6);}
+ c.fillStyle='#ffee58';balls.forEach(function(b){c.beginPath();c.arc(b.x,b.y,BR,0,7);c.fill();});
+ if(st==='ready'){c.fillStyle='rgba(255,255,255,.7)';c.font='bold 20px system-ui';c.textAlign='center';c.fillText('Tap to launch',W/2,H/2+60);}}
+function loop(t){var dt=Math.min(.03,(t-lt)/1000||0);lt=t;if(view==='play'){update(dt);draw();}requestAnimationFrame(loop);}
+function ptr(e){var r=cv.getBoundingClientRect();px=(e.clientX-r.left)*W/r.width;}
+cv.addEventListener('pointermove',function(e){e.preventDefault();ptr(e);});
+cv.addEventListener('pointerdown',function(e){e.preventDefault();ptr(e);launch();});
+addEventListener('keydown',function(e){if(view!=='play')return;if(e.key===' '||e.key==='ArrowLeft'||e.key==='ArrowRight')e.preventDefault();keys[e.key]=true;if(e.key===' ')launch();});
+addEventListener('keyup',function(e){keys[e.key]=false;});
+var ecs=[];function edDraw(){Array.prototype.forEach.call($('gS').children,function(b,i){b.className='sg'+(i===d.slot?' on':'');b.textContent=(i+1)+(hasB(d.slots[i])?' ●':'');});ecs.forEach(function(b,i){var v=cl()[i],r=Math.floor(i/BCOL);b.style.background=v?RC[r%RC.length]:'rgba(255,255,255,.08)';b.className='ec'+(v===2?' h2':'');});}
+for(var ei=0;ei<BCOL*ER;ei++)(function(i){var b=document.createElement('button');b.className='ec';b.onclick=function(){cl()[i]=(cl()[i]+1)%3;save();edDraw();tn(400+cl()[i]*150,.04,.1,0);};$('edg').appendChild(b);ecs.push(b);})(ei);
+$('edclr').onclick=function(){d.slots[d.slot]=blankL();save();edDraw();msg('Cleared. Tap squares to build your level.');};
+$('edrand').onclick=function(){d.slots[d.slot]=cl().map(function(){var r=Math.random();return r<.45?0:r<.85?1:2;});save();edDraw();msg('Random level made. Change it or tap Play my level.');};
+$('edplay').onclick=function(){if(!hasB(cl())){msg('Add some bricks first!');return;}custom=true;plist=[d.slot];pi=0;setView('play');newGame();};
+$('edall').onclick=function(){plist=[];d.slots.forEach(function(s,i){if(hasB(s))plist.push(i);});if(!plist.length){msg('Add some bricks first!');return;}custom=true;pi=0;setView('play');newGame();};
+function code(){return cl().join('');}
+function copyOut(t,ok){function fb(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();var o=false;try{o=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);msg(o?ok:t);}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){msg(ok);},fb);}else fb();}
+$('edshare').onclick=function(){if(!hasB(cl())){msg('Add some bricks first, then share!');return;}var link=location.href.split('#')[0].split('?')[0]+'?level='+code();
+ if(navigator.share){navigator.share({title:'Brick Breaker level',text:'Try my Brick Breaker level!',url:link}).catch(function(){});}else copyOut(link,'🔗 Link copied! Send it to a friend. (Level code: '+code().slice(0,12)+'...)');};
+function importCode(s){s=(s||'').replace(/[^0-2]/g,'');if(s.length!==BCOL*ER)return false;var si=-1;for(var i=0;i<5;i++)if(!hasB(d.slots[i])){si=i;break;}if(si<0)si=d.slot;d.slots[si]=s.split('').map(Number);d.slot=si;save();return true;}
+$('impb').onclick=function(){if(importCode($('impc').value)){edDraw();$('impc').value='';msg('📥 Level imported into slot '+(d.slot+1)+'!');}else msg('That code is not right. A level code has 80 digits (0, 1 or 2).');};
+function setView(v){view=v;$('play').style.display=v==='play'?'':'none';$('ed').style.display=v==='edit'?'flex':'none';$('dfw').style.display=v==='play'?'':'none';$('again').style.display=v==='play'?'':'none';if(v==='edit'){edDraw();msg('Tap squares to build your level: 1 tap = brick, 2 taps = tough brick, 3 taps = empty.');}else{msg(st==='ready'?'Tap to launch the ball!':'');}stats();}
+[0,1,2,3,4].forEach(function(n){var b=document.createElement('button');b.className='sg';b.textContent=n+1;b.onclick=function(){d.slot=n;save();edDraw();};$('gS').appendChild(b);});
+[['play','🎮 Play'],['edit','🛠 Level Editor']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',m[0]);b.textContent=m[1];b.onclick=function(){if(m[0]===view)return;setView(m[0]);};$('gV').appendChild(b);});
+[['easy','Easy'],['normal','Normal'],['hard','Hard']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',m[0]);b.textContent=m[1];b.onclick=function(){if(st==='play')return;d.level=m[0];custom=false;save();newGame();};$('gL').appendChild(b);});
+[['classic','Classic'],['arcade','Arcade'],['soft','Soft'],['retro','Retro']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',m[0]);b.textContent=m[1];b.onclick=function(){d.sfx=m[0];save();stats();tn(523,.1,.2,0);tn(659,.1,.2,.1);tn(784,.15,.2,.2);};$('gF').appendChild(b);});
+$('again').onclick=newGame;
+$('clr').onclick=function(){if(askReset()){d.best={};d.games=0;d.top=0;save();stats();}};
+load();newGame();setView('play');
+try{var lv=new URLSearchParams(location.search).get('level');if(lv&&importCode(lv)){setView('edit');msg('📬 A friend shared a level with you! It is in slot '+(d.slot+1)+'. Tap Play this level.');}}catch(e){}
+requestAnimationFrame(loop);
+</script></body></html>

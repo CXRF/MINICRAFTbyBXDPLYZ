@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minesweeper</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1f3a4a,#08121a 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#26c6da}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #26c6da;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#26c6da}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#grid{display:grid;gap:3px;width:min(380px,96vw);margin:8px 0;touch-action:manipulation}
+.mc{aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;line-height:1;border:0;border-radius:6px;background:#546e7a;color:#fff;font-weight:bold;font-size:clamp(12px,3.8vw,19px);padding:0;display:flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mc.hl{outline:3px solid #ffeb3b;animation:pls .5s 3}@keyframes pls{50%{transform:scale(.8)}}
+.mc.o{background:#cfd8dc;color:#263238}.mc.f{background:#ff8a65}.mc.b{background:#e53935}.mc.w{background:#8d6e63}
+#msg{text-align:center;padding:0 8px}.tg{width:220px}
+#cust{display:none;gap:8px;flex-wrap:wrap;justify-content:center;margin:4px 0}
+#cust label{font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#cust input{width:70px;padding:8px;font-size:16px;border-radius:8px;border:2px solid #26c6da;background:#0d1b22;color:#fff;text-align:center;-webkit-user-select:text;user-select:text}
+</style></head><body>
+<h1>💣 Minesweeper</h1><p class="s">Clear the board without touching a mine!</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Tap a square to open it. A number shows how many mines touch that square, counting diagonals.</li>
+<li>Use the numbers to figure out where the mines are. Open every safe square to win.</li>
+<li>To mark a mine with a flag, press and hold a square, or turn on Flag mode and tap. On a computer, right-click works too.</li>
+<li>Tap a number that already has all its flags around it, and it opens the rest of the squares around it for you.</li>
+<li>Your first tap is always safe. The clock starts on your first tap.</li>
+<li>Hint (3 per game): lights up a square that is safe, or a mine you should flag. Each hint adds 10 seconds to your time.</li>
+<li>Auto-solve: a robot plays every move it can figure out for sure, and flags the sure mines. When it gets stuck, it tells you that you need a guess. A board solved with the robot does not count for records or the daily streak.</li>
+<li>Chording (tapping a number that has all its flags) makes its own little two-note sound.</li>
+<li>Undo mistake: if you tap a mine, you can take it back once per game. The mine gets flagged for you and you get 15 extra seconds.</li>
+<li>Levels: Easy (8x8, 10 mines), Medium (10x10, 18 mines) and Hard (12x14, 34 mines). Your best time for each level is saved.</li>
+<li>Custom: choose your own number of columns, rows and mines. Each setup keeps its own best time.</li>
+<li>Daily: one puzzle per day, the same for everyone, with a few squares already open. Clear it to build a day streak, then tap Share my result.</li>
+</ul></details>
+<div class="opt"><span class="lb">Level</span><span id="gL"></span></div>
+<div id="cust"><label>Columns<input id="cc" type="number" inputmode="numeric" min="5" max="18"></label><label>Rows<input id="cr" type="number" inputmode="numeric" min="5" max="24"></label><label>Mines<input id="cm" type="number" inputmode="numeric" min="1"></label></div>
+<div id="msg">Tap a square to start!</div>
+<div class="row"><div class="box">Mines left<b id="sM">0</b></div><div class="box">Time<b id="sT">0</b></div><div class="box">Best time<b id="sB">-</b></div></div>
+<div id="grid"></div>
+<button class="btn tg" id="flagm">🚩 Flag mode: Off</button>
+<button class="btn tg" id="shr" style="display:none;background:#26a69a">📋 Share my result</button>
+<div id="acts">
+<button class="btn" id="hint">💡 Hint (3)</button>
+<button class="btn" id="auto" style="background:#5e35b1">🤖 Auto-solve</button>
+<button class="btn" id="undo" style="display:none;background:#f9a825;color:#1b1b1b">↩ Undo mistake</button>
+<button class="btn main" id="again">New Game</button>
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+var rArm=false,rT=null;
+function askReset(){var b=$('clr');if(!rArm){rArm=true;b.textContent='Tap again to confirm';b.style.background='#c62828';rT=setTimeout(function(){rArm=false;b.textContent='Reset Records';b.style.background='';},3000);return false;}clearTimeout(rT);rArm=false;b.style.background='';b.textContent='Records reset!';setTimeout(function(){b.textContent='Reset Records';},1500);return true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='minesweeper_save_v1',d={best:{},wins:0,games:0,level:'easy',cust:{c:9,r:9,m:12},day:{date:'',time:0},dayStreak:{last:'',n:0},snd:true},LV={easy:{c:8,r:8,m:10},medium:{c:10,r:10,m:18},hard:{c:12,r:14,m:34},daily:{c:10,r:10,m:20}},LNM={easy:1,medium:1,hard:1,custom:1,daily:1},
+ assisted=false,solving=false,pre=null,hitIdx=-1,lost=false,undoUsed=false,hintsLeft=3,cells=[],cols=8,rows=8,mines=10,placed=false,over=false,t0=0,tk=null,flags=0,opened=0,flagMode=false,btns=[],ptype='mouse',COLS=['','#1e88e5','#2e7d32','#e53935','#6a1b9a','#bf360c','#00838f','#000','#616161'];
+function pad(n){return n<10?'0'+n:''+n;}
+function dstr(t){return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());}
+function today(){return dstr(new Date());}
+function yest(){var t=new Date();t.setDate(t.getDate()-1);return dstr(t);}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function fixCust(){var c=d.cust;c.c=Math.max(5,Math.min(18,c.c|0||9));c.r=Math.max(5,Math.min(24,c.r|0||9));var mx=Math.max(1,Math.floor(c.c*c.r*.35));c.m=Math.max(1,Math.min(mx,c.m|0||12));}
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.wins=x.wins|0;d.games=x.games|0;d.snd=x.snd!==false;if(LNM[x.level])d.level=x.level;if(x.best&&typeof x.best==='object')d.best=x.best;
+ if(x.cust&&typeof x.cust==='object')d.cust={c:x.cust.c|0,r:x.cust.r|0,m:x.cust.m|0};if(x.day&&typeof x.day.date==='string')d.day={date:x.day.date,time:x.day.time|0};if(x.dayStreak&&typeof x.dayStreak.last==='string')d.dayStreak={last:x.dayStreak.last,n:x.dayStreak.n|0};}}catch(e){}fixCust();}
+function msg(t){$('msg').textContent=t;}
+function cfg(){return d.level==='custom'?d.cust:LV[d.level];}
+function bkey(){return d.level==='custom'?'c'+d.cust.c+'x'+d.cust.r+'x'+d.cust.m:d.level;}
+function nb(i){var r=Math.floor(i/cols),c=i%cols,o=[];for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){if(!a&&!b)continue;var rr=r+a,cc=c+b;if(rr>=0&&rr<rows&&cc>=0&&cc<cols)o.push(rr*cols+cc);}return o;}
+function stopT(){clearInterval(tk);tk=null;}
+function startT(){if(tk)return;t0=performance.now();tk=setInterval(function(){$('sT').textContent=Math.floor((performance.now()-t0)/1000);},250);}
+function count(){cells.forEach(function(cl,i){if(!cl.m)cl.n=nb(i).filter(function(k){return cells[k].m;}).length;});}
+function newGame(){stopT();var L=cfg();cols=L.c;rows=L.r;mines=L.m;cells=[];for(var i=0;i<cols*rows;i++)cells.push({m:false,n:0,o:false,f:false,x:false});placed=false;over=false;flags=0;opened=0;pre=null;hitIdx=-1;lost=false;undoUsed=false;hintsLeft=3;assisted=false;solving=false;$('sT').textContent=0;build();
+ if(d.level==='daily')dailySetup();else msg('Tap a square to start!');draw();}
+function dailySetup(){var rg=mb(hashS('ms'+today())),s,t=0;do{s=Math.floor(rg()*cells.length);t++;}while((Math.floor(s/cols)<1||Math.floor(s/cols)>rows-2||s%cols<1||s%cols>cols-2)&&t<200);
+ var ban={};ban[s]=1;nb(s).forEach(function(k){ban[k]=1;});var left=mines;while(left>0){var k=Math.floor(rg()*cells.length);if(ban[k]||cells[k].m)continue;cells[k].m=true;left--;}
+ count();placed=true;reveal(s,true);msg('📅 Today\'s puzzle! Some squares are already open. Tap to start the clock.');}
+function build(){var g=$('grid');g.innerHTML='';g.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';btns=[];
+ cells.forEach(function(cl,i){var b=document.createElement('button');b.className='mc';var timer=null,long=false;
+  b.addEventListener('pointerdown',function(e){ptype=e.pointerType||'mouse';if(e.button===2)return;e.preventDefault();long=false;timer=setTimeout(function(){long=true;toggleFlag(i);if(navigator.vibrate)try{navigator.vibrate(30);}catch(x){}},420);});
+  b.addEventListener('pointerup',function(e){if(e.button===2)return;e.preventDefault();clearTimeout(timer);if(long)return;if(flagMode)toggleFlag(i);else tap(i);});
+  b.addEventListener('pointerleave',function(){clearTimeout(timer);});b.addEventListener('pointercancel',function(){clearTimeout(timer);});
+  b.addEventListener('contextmenu',function(e){e.preventDefault();clearTimeout(timer);if(ptype==='mouse'){long=true;toggleFlag(i);}});
+  g.appendChild(b);btns.push(b);});}
+function place(safe){var ban={};ban[safe]=1;nb(safe).forEach(function(k){ban[k]=1;});var left=mines;while(left>0){var k=Math.floor(Math.random()*cells.length);if(ban[k]||cells[k].m)continue;cells[k].m=true;left--;}count();placed=true;startT();}
+function toggleFlag(i){if(over)return;var c=cells[i];if(c.o)return;c.f=!c.f;flags+=c.f?1:-1;tone(c.f?700:500,.05,.1,0);draw();}
+function takeSnap(){return {c:cells.map(function(x){return {o:x.o,f:x.f};}),opened:opened,flags:flags,el:tk?performance.now()-t0:0};}
+function tap(i){if(over)return;var c=cells[i];if(c.f)return;if(placed&&!tk)startT();pre=takeSnap();if(c.o){chord(i);return;}if(!placed)place(i);reveal(i);}
+function chord(i){var c=cells[i];if(!c.n)return;var ns=nb(i),fl=ns.filter(function(k){return cells[k].f;}).length;if(fl!==c.n)return;tone(520,.05,.12,0);tone(780,.07,.12,.06);ns.forEach(function(k){if(!cells[k].f&&!cells[k].o&&!over)reveal(k);});}
+function reveal(i,quiet){var st=[i];while(st.length){var k=st.pop(),c=cells[k];if(c.o||c.f)continue;if(c.m){lose(k);return;}c.o=true;opened++;if(c.n===0)nb(k).forEach(function(q){if(!cells[q].o&&!cells[q].f)st.push(q);});}
+ if(!quiet)tone(450,.03,.08,0);draw();if(opened===cells.length-mines)win();}
+function lose(k){over=true;lost=true;hitIdx=k;stopT();cells.forEach(function(c,i){if(c.m&&!c.f)c.x=true;if(!c.m&&c.f)c.w=true;});cells[k].hit=true;d.games++;save();msg('💥 Boom! Tap Undo mistake to take it back (once, +15 seconds), or New Game.');[300,220,150].forEach(function(f,j){tone(f,.2,.25,j*.1,'sawtooth');});draw();}
+function win(){over=true;var t=Math.max(1,Math.round((performance.now()-t0)/1000));stopT();cells.forEach(function(c){if(c.m&&!c.f){c.f=true;flags++;}});d.wins++;d.games++;var key=bkey(),b=d.best[key],nbst=!assisted&&(!b||t<b);if(nbst)d.best[key]=t;$('sT').textContent=t;var extra='';
+ if(d.level==='daily'&&!assisted){if(d.day.date!==today()||t<d.day.time)d.day={date:today(),time:t};if(d.dayStreak.last!==today()){d.dayStreak={last:today(),n:(d.dayStreak.last===yest()?d.dayStreak.n+1:1)};}extra=' 🔥 '+d.dayStreak.n+'-day streak.';}
+ save();msg(assisted?'🤖 Solved with the robot helping, so this one does not count for records. Try one on your own!':'🎉 You cleared it in '+t+' seconds!'+(nbst?' New best!':'')+extra);[523,659,784,1047].forEach(function(f,j){tone(f,.2,.2,j*.1);});draw();}
+function solveMoves(){var safe={},mines={},cons=[],i;
+ for(i=0;i<cells.length;i++){var c=cells[i];if(!c.o||!c.n)continue;var ns=nb(i),fl=0,U=[];ns.forEach(function(k){if(cells[k].f)fl++;else if(!cells[k].o)U.push(k);});if(!U.length)continue;var r=c.n-fl;cons.push({U:U,r:r});}
+ cons.forEach(function(a){if(a.r===0)a.U.forEach(function(k){safe[k]=1;});else if(a.r===a.U.length)a.U.forEach(function(k){mines[k]=1;});});
+ for(var x=0;x<cons.length;x++)for(var y=0;y<cons.length;y++){if(x===y)continue;var A=cons[x],B=cons[y];if(A.U.length>=B.U.length)continue;if(!A.U.every(function(k){return B.U.indexOf(k)>-1;}))continue;var D=B.U.filter(function(k){return A.U.indexOf(k)<0;}),rd=B.r-A.r;if(rd===0)D.forEach(function(k){safe[k]=1;});else if(rd===D.length)D.forEach(function(k){mines[k]=1;});}
+ return {safe:Object.keys(safe).map(Number),mines:Object.keys(mines).map(Number)};}
+function autoSolve(){if(over||solving)return;if(!placed){msg('Tap a square first, then the robot can help!');return;}
+ if(cells.some(function(c){return c.f&&!c.m;})){msg('🤖 One of your flags looks wrong. Fix it first!');return;}
+ solving=true;assisted=true;msg('🤖 Robot is thinking...');
+ function step(){if(over){solving=false;return;}var mv=solveMoves();if(!mv.safe.length&&!mv.mines.length){solving=false;msg('🤖 The robot is stuck. You need to make a guess here!');draw();return;}
+  mv.mines.forEach(function(k){if(!cells[k].f&&!cells[k].o){cells[k].f=true;flags++;}});
+  mv.safe.forEach(function(k){if(!over&&!cells[k].o&&!cells[k].f)reveal(k,true);});tone(640,.04,.1,0);draw();if(!over)setTimeout(step,260);else solving=false;}
+ if(!tk)startT();step();}
+function undoMistake(){if(!over||!lost||undoUsed||!pre)return;pre.c.forEach(function(s,i){var c=cells[i];c.o=s.o;c.f=s.f;c.x=false;c.w=false;c.hit=false;});cells[hitIdx].f=true;opened=pre.opened;flags=pre.flags+(pre.c[hitIdx].f?0:1);
+ over=false;lost=false;undoUsed=true;d.games=Math.max(0,d.games-1);save();t0=performance.now()-(pre.el+15000);tk=null;startT();msg('↩ Mistake undone! That square was a mine, so it is flagged for you. +15 seconds.');tone(600,.08,.15,0);draw();}
+function findHint(){var safe=null,mine=null,i,ns,un,fl,un2;
+ for(i=0;i<cells.length&&safe===null;i++){if(!cells[i].o||!cells[i].n)continue;ns=nb(i);un=ns.filter(function(k){return !cells[k].o;});fl=un.filter(function(k){return cells[k].f;}).length;un2=un.filter(function(k){return !cells[k].f;});
+  if(un2.length&&fl===cells[i].n)safe=un2[0];else if(un2.length&&un2.length+fl===cells[i].n&&mine===null)mine=un2[0];}
+ if(safe!==null&&!cells[safe].m)return {i:safe,t:'safe'};if(mine!==null&&cells[mine].m)return {i:mine,t:'mine'};
+ var cand=[];cells.forEach(function(c,k){if(!c.m&&!c.o&&!c.f)cand.push(k);});if(!cand.length)return null;var adj=cand.filter(function(k){return nb(k).some(function(q){return cells[q].o;});}),pool=adj.length?adj:cand;return {i:pool[Math.floor(Math.random()*pool.length)],t:'safe'};}
+function hint(){if(over)return;if(!placed){msg('Tap a square first, then I can help!');return;}if(hintsLeft<=0)return;var h=findHint();if(!h)return;hintsLeft--;if(tk)t0-=10000;
+ var b=btns[h.i];b.classList.add('hl');setTimeout(function(){b.classList.remove('hl');},1800);msg(h.t==='safe'?'💡 The yellow square is SAFE! (+10 seconds)':'💡 The yellow square is a MINE. Flag it! (+10 seconds)');tone(800,.1,.2,0);draw();}
+function draw(){cells.forEach(function(c,i){var b=btns[i];b.className='mc';b.textContent='';b.style.color='';
+ if(c.o){b.className+=' o';if(c.n){b.textContent=c.n;b.style.color=COLS[c.n];}}
+ else if(over&&c.hit){b.className+=' b';b.textContent='💣';}
+ else if(over&&c.x){b.className+=' o';b.textContent='💣';}
+ else if(over&&c.w){b.className+=' w';b.textContent='❌';}
+ else if(c.f){b.className+=' f';b.textContent='🚩';}});
+ var bt=d.best[bkey()];$('sM').textContent=Math.max(0,mines-flags);$('sB').textContent=bt?bt+'s':'-';sndBtn();$('flagm').textContent='🚩 Flag mode: '+(flagMode?'On':'Off');
+ $('hint').textContent='💡 Hint ('+hintsLeft+')';$('hint').disabled=over||hintsLeft<=0;$('auto').disabled=over||solving;$('undo').style.display=(over&&lost&&!undoUsed)?'':'none';$('cust').style.display=d.level==='custom'?'flex':'none';$('cc').value=d.cust.c;$('cr').value=d.cust.r;$('cm').value=d.cust.m;$('shr').style.display=(d.level==='daily'&&d.day.date===today())?'':'none';
+ Array.prototype.forEach.call($('gL').children,function(x){x.className='sg'+(x.getAttribute('data-v')===d.level?' on':'');});}
+[['easy','Easy'],['medium','Medium'],['hard','Hard'],['custom','Custom'],['daily','Daily']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',m[0]);b.textContent=m[1];b.onclick=function(){d.level=m[0];save();newGame();};$('gL').appendChild(b);});
+['cc','cr','cm'].forEach(function(id){$(id).addEventListener('change',function(){d.cust={c:parseInt($('cc').value,10)||9,r:parseInt($('cr').value,10)||9,m:parseInt($('cm').value,10)||12};fixCust();save();newGame();});});
+$('shr').onclick=function(){var t='Minesweeper Daily '+today()+' ✅ Cleared in '+d.day.time+'s 🔥 '+d.dayStreak.n+'-day streak';
+ function fb(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(ta);msg(ok?'📋 Copied! Paste it to a friend.':t);}
+ if(navigator.share){navigator.share({text:t}).catch(function(){});}else if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){msg('📋 Copied! Paste it to a friend.');},fb);}else fb();};
+$('flagm').onclick=function(){flagMode=!flagMode;draw();};$('again').onclick=newGame;$('hint').onclick=hint;$('auto').onclick=autoSolve;$('undo').onclick=undoMistake;
+$('clr').onclick=function(){if(askReset()){d.best={};d.wins=0;d.games=0;d.day={date:'',time:0};d.dayStreak={last:'',n:0};save();draw();}};
+load();newGame();
+</script></body></html>
