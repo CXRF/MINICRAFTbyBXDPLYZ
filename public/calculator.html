@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculator</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#2a2f3a,#0c0e12 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#ff9800}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #ff9800;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#ff9800}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#cw,#tip{width:min(420px,96vw)}
+#calc{background:#161a22;border-radius:20px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);margin:6px 0}
+#scr{background:linear-gradient(#0e1117,#1b2130);border-radius:14px;padding:10px 14px;margin-bottom:10px;text-align:right}
+#ex{min-height:34px;font-size:26px;word-break:break-all;opacity:.85}
+#pv{min-height:44px;font-size:36px;font-weight:bold;color:#ffb74d;overflow:hidden;white-space:nowrap}
+#mi{font-size:13px;opacity:.7;min-height:16px;text-align:left}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:7px}
+.kk{padding:15px 0;font-size:21px;font-weight:bold;border:0;border-radius:12px;background:#3a4150;color:#fff;touch-action:manipulation}
+.kk:active{filter:brightness(1.4)}
+.kk.fn{background:#59647a}.kk.op{background:#ff9800;color:#1b1b1b}.kk.eq{background:#43a047;grid-column:span 2}.kk.sc{background:#37474f;font-size:17px;padding:12px 0}.kk.mm{background:#263238;font-size:15px;padding:10px 0;color:#ffcc80}.kk.cl{background:#c62828}
+#sci{display:none}
+#hh{display:flex;justify-content:space-between;align-items:center;margin:8px 4px 4px}
+#hh button{background:#455a64;border:0;color:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+#hist{max-height:200px;overflow-y:auto;background:rgba(0,0,0,.3);border-radius:12px}
+.hr{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.08);gap:8px}
+.hr .hx{flex:1;text-align:right;font-size:14px;opacity:.75;word-break:break-all}
+.hr .hv{font-size:20px;font-weight:bold;color:#ffb74d;min-width:60px;text-align:right}
+.hr .he{background:none;border:0;color:#fff;font-size:18px;opacity:.8}
+.hr:active{background:rgba(255,255,255,.1)}
+#hist .e{padding:14px;text-align:center;opacity:.6;font-size:14px}
+#tip{display:none;background:#161a22;border-radius:20px;padding:16px;margin:6px 0}
+#tip label{display:block;font-size:14px;opacity:.8;margin:10px 0 4px}
+#tip input[type=number]{width:100%;padding:12px;font-size:22px;border-radius:10px;border:2px solid #ff9800;background:#0d1117;color:#fff;-webkit-user-select:text;user-select:text}
+#pc{display:flex;gap:6px;flex-wrap:wrap}
+#pc button{flex:1;min-width:52px;padding:12px 0;font-size:16px;font-weight:bold;border:2px solid #ff9800;border-radius:10px;background:transparent;color:#fff}
+#pc button.on{background:#ff9800;color:#1b1b1b}
+#pp{display:flex;align-items:center;gap:14px;justify-content:center}
+#pp button{width:48px;height:48px;font-size:26px;border:0;border-radius:12px;background:#455a64;color:#fff}
+#pp b{font-size:28px;min-width:40px;text-align:center}
+.tr{display:flex;justify-content:space-between;padding:10px 4px;font-size:18px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tr b{color:#ffb74d}.tr.big{font-size:22px}
+</style></head><body>
+<h1>🧮 Calculator</h1><p class="s">Basic, scientific and tip calculator</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Basic: tap numbers and + − × ÷ and press =. The small answer under the numbers updates as you type.</li>
+<li>Scientific: sin, cos, tan (DEG or RAD), ln, log, square root, powers, parentheses, π, e, factorial (n!) and 1/x.</li>
+<li>Memory: M+ adds the current answer to memory, M− subtracts it, MR puts it back, MC clears it.</li>
+<li>History: tap any old answer to use it again in your math. Tap ✎ to bring back the whole expression.</li>
+<li>Tip: enter the bill, pick a tip percent, set how many people split it, and see the total.</li>
+<li>Keyboard works too: numbers, + - * / ^ ( ) % !, Enter for equals, Backspace and Escape.</li>
+</ul></details>
+<div class="opt"><span id="gT"></span></div>
+<div id="cw">
+<div id="calc">
+<div id="scr"><div id="mi"></div><div id="ex">0</div><div id="pv"></div></div>
+<div class="g" id="mem"></div>
+<div id="sci"><div class="g" id="sg"></div></div>
+<div class="g" id="keys"></div>
+</div>
+<div id="hh"><span>History (tap to reuse)</span><button id="hclr">Clear</button></div>
+<div id="hist"></div>
+</div>
+<div id="tip">
+<label>Bill amount ($)</label><input id="bill" type="number" inputmode="decimal" placeholder="0.00">
+<label>Tip %</label><div id="pc"></div>
+<input id="tpct" type="number" inputmode="decimal" placeholder="Custom %" style="margin-top:8px">
+<label>Split between</label><div id="pp"><button id="pm">−</button><b id="pn">1</b><button id="pa">+</button></div>
+<label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="rnd"> Round the total up to the next dollar</label>
+<div style="margin-top:10px"><div class="tr"><span>Tip</span><b id="oT">$0.00</b></div><div class="tr"><span>Total</span><b id="oN">$0.00</b></div><div class="tr big"><span>Each person pays</span><b id="oP">$0.00</b></div></div>
+</div>
+<div id="acts">
+
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+var rArm=false,rT=null;
+function askReset(){var b=$('clr');if(!rArm){rArm=true;b.textContent='Tap again to confirm';b.style.background='#c62828';rT=setTimeout(function(){rArm=false;b.textContent='Reset Records';b.style.background='';},3000);return false;}clearTimeout(rT);rArm=false;b.style.background='';b.textContent='Records reset!';setTimeout(function(){b.textContent='Reset Records';},1500);return true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='calc_save_v1',d={count:0,hist:[],mem:0,deg:true,tab:'basic',tipPct:15,people:1,snd:true},expr='',justEq=false,lastRes='',lastVal=0,OPS=['+','−','×','÷','^'];
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.count=x.count|0;d.snd=x.snd!==false;d.deg=x.deg!==false;if(typeof x.mem==='number'&&isFinite(x.mem))d.mem=x.mem;
+ if(['basic','sci','tip'].indexOf(x.tab)>-1)d.tab=x.tab;if(typeof x.tipPct==='number'&&x.tipPct>=0&&x.tipPct<=100)d.tipPct=x.tipPct;if(x.people>=1&&x.people<=50)d.people=x.people|0;
+ if(Array.isArray(x.hist))d.hist=x.hist.filter(function(h){return Array.isArray(h)&&h.length===2&&typeof h[0]==='string'&&typeof h[1]==='string';}).slice(-20);}}catch(e){}}
+function fmt(n){if(!isFinite(n))throw new Error('Error');var s=parseFloat(n.toPrecision(12)),a=Math.abs(s);if(a!==0&&(a>=1e15||a<1e-9))return s.toExponential(6).replace(/\.?0+e/,'e');return String(s);}
+function tok(str){var m=/^(-?)([\d.]+)e([+-]\d+)$/.exec(str);if(m)return '('+(m[1]?'−':'')+m[2]+'×10^'+String(parseInt(m[3],10)).replace('-','−')+')';if(str[0]==='-')return '(−'+str.slice(1)+')';return str;}
+function autoclose(s){var o=(s.match(/\(/g)||[]).length,c=(s.match(/\)/g)||[]).length;while(o>c){s+=')';c++;}return s;}
+function evaluate(s){var p=0;
+ function fail(m){throw new Error(m||'Error');}
+ function trig(f,x){var r=d.deg?x*Math.PI/180:x,v=f(r);return Math.abs(v)<1e-12?0:v;}
+ function fact(n){if(n<0||n!==Math.floor(n)||n>170)fail('Whole number 0-170 only');var r=1;for(var i=2;i<=n;i++)r*=i;return r;}
+ function expr(){var v=term();while(s[p]==='+'||s[p]==='−'){var o=s[p++],r=term();v=o==='+'?v+r:v-r;}return v;}
+ function startsOp(c){return c!==undefined&&/[\d.(πe√scstl]/.test(c);}
+ function term(){var v=factor();for(;;){var c=s[p];if(c==='×'||c==='÷'){p++;var r=factor();if(c==='×')v*=r;else{if(r===0)fail("Can't divide by 0");v/=r;}}else if(startsOp(c)){v*=factor();}else break;}return v;}
+ function factor(){if(s[p]==='−'){p++;return -factor();}return power();}
+ function power(){var b=postfix();if(s[p]==='^'){p++;var e=factor();return Math.pow(b,e);}return b;}
+ function postfix(){var v=primary();while(s[p]==='!'||s[p]==='%'){if(s[p]==='!')v=fact(v);else v/=100;p++;}return v;}
+ function close(){if(s[p]!==')')fail();p++;}
+ function primary(){var c=s[p],m;if(c===undefined)fail();
+  if(/[\d.]/.test(c)){m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(p));if(!m)fail();p+=m[0].length;return parseFloat(m[0]);}
+  if(c==='('){p++;var v=expr();close();return v;}
+  if(c==='π'){p++;return Math.PI;}
+  if(c==='e'){p++;return Math.E;}
+  if(c==='√'&&s[p+1]==='('){p+=2;var q=expr();close();if(q<0)fail('Invalid number');return Math.sqrt(q);}
+  m=/^(sin|cos|tan|ln|log)\(/.exec(s.slice(p));
+  if(m){p+=m[0].length;var a=expr();close();var f=m[1];
+   if(f==='sin')return trig(Math.sin,a);if(f==='cos')return trig(Math.cos,a);
+   if(f==='tan'){var r=d.deg?a*Math.PI/180:a;if(Math.abs(Math.cos(r))<1e-12)fail('Undefined');return trig(Math.tan,a);}
+   if(a<=0)fail('Invalid number');return f==='ln'?Math.log(a):Math.log10(a);}
+  fail();}
+ var v=expr();if(p<s.length)fail();if(!isFinite(v))fail();return v;}
+function save2(){save();}
+function startFresh(isOp){if(justEq){expr=isOp?tok(lastRes):'';justEq=false;}}
+function insertVal(str){startFresh(false);if(/[\d.)πe]$/.test(expr))expr+='×';expr+=tok(str);upd();}
+function upd(){var ex=$('ex');ex.textContent=expr||'0';ex.style.fontSize=expr.length>40?'16px':expr.length>24?'20px':'26px';
+ var pv=$('pv');
+ if(justEq){pv.textContent='= '+lastRes;}
+ else{pv.textContent='';if(expr&&!/^−?[\d.]+$/.test(expr)){try{pv.textContent='= '+fmt(evaluate(autoclose(expr)));}catch(e){}}}
+ $('mi').textContent=d.mem?'M = '+fmt(d.mem):'';
+ var dg=document.querySelector('[data-k="DEG"]');if(dg)dg.textContent=d.deg?'DEG':'RAD';
+ var h=$('hist');h.innerHTML='';
+ if(!d.hist.length){var em=document.createElement('div');em.className='e';em.textContent='Your answers will show up here.';h.appendChild(em);}
+ d.hist.slice().reverse().forEach(function(it){var r=document.createElement('div');r.className='hr';
+  var e=document.createElement('button');e.className='he';e.textContent='✎';e.addEventListener('click',function(ev){ev.stopPropagation();expr=it[0];justEq=false;upd();});
+  var x=document.createElement('div');x.className='hx';x.textContent=it[0];var v=document.createElement('div');v.className='hv';v.textContent='= '+it[1];
+  r.appendChild(e);r.appendChild(x);r.appendChild(v);r.addEventListener('click',function(){insertVal(it[1]);});h.appendChild(r);});
+ sndBtn();}
+function digit(c){startFresh(false);var m=/(\d*\.?\d*)$/.exec(expr)[1];
+ if(c==='.'){if(m.indexOf('.')>-1)return;expr+=m?'.':'0.';}else expr+=c;upd();}
+function op(o){startFresh(true);var last=expr.slice(-1);
+ if(!expr){if(o==='−')expr='−';upd();return;}
+ if(last==='('){if(o==='−')expr+='−';upd();return;}
+ if(o==='−'&&(last==='×'||last==='÷'||last==='^')){expr+=o;upd();return;}
+ while(OPS.indexOf(expr.slice(-1))>-1)expr=expr.slice(0,-1);
+ if(!expr||expr.slice(-1)==='(')return upd();
+ expr+=o;upd();}
+function post(p){startFresh(true);if(!/[\d)πe!%]$/.test(expr))return;expr+=p;upd();}
+function fn(n){startFresh(false);expr+=n+'(';upd();}
+function cst(c){startFresh(false);if(/[\d.)πe]$/.test(expr))expr+='×';expr+=c;upd();}
+function paren(c){startFresh(false);var o=(expr.match(/\(/g)||[]).length,cl=(expr.match(/\)/g)||[]).length;
+ if(c==='('){if(/[\d.)πe]$/.test(expr))expr+='×';expr+='(';}else{if(o<=cl||!/[\d)πe!%]$/.test(expr))return;expr+=')';}upd();}
+function back(){justEq=false;expr=expr.replace(/(sin\(|cos\(|tan\(|ln\(|log\(|√\(|.)$/,'');upd();}
+function clearAll(){expr='';justEq=false;upd();}
+function showErr(m){$('pv').textContent=m==='Error'?'Check your expression':m;tone(180,.25,.2,0,'sawtooth');}
+function equals(){if(!expr||justEq)return;var full=autoclose(expr),v,res;try{v=evaluate(full);res=fmt(v);}catch(e){showErr(e.message);return;}
+ d.hist.push([full,res]);d.hist=d.hist.slice(-20);d.count++;lastRes=res;lastVal=v;expr=full;justEq=true;save();tone(700,.1,.2,0);upd();}
+function curVal(){if(justEq)return lastVal;if(!expr)return null;try{return evaluate(autoclose(expr));}catch(e){return null;}}
+function memOp(k){if(k==='MC'){d.mem=0;}else if(k==='MR'){if(d.mem)insertVal(fmt(d.mem));return;}
+ else{var v=curVal();if(v===null)return;d.mem+=(k==='M+'?v:-v);d.mem=parseFloat(d.mem.toPrecision(12));}save();upd();}
+function press(k){tone(450,.04,.1,0);
+ if(/^[0-9.]$/.test(k))digit(k);else if(OPS.indexOf(k)>-1)op(k);else if(k==='!'||k==='%')post(k);
+ else if(k==='C')clearAll();else if(k==='⌫')back();else if(k==='=')equals();
+ else if(['sin','cos','tan','ln','log','√'].indexOf(k)>-1)fn(k);
+ else if(k==='π'||k==='e')cst(k);else if(k==='(')paren('(');else if(k===')')paren(')');
+ else if(k==='x²'){post('^');if(/\^$/.test(expr)){expr+='2';upd();}}
+ else if(k==='xʸ')op('^');else if(k==='n!')post('!');
+ else if(k==='1/x'){startFresh(false);if(/[\d.)πe]$/.test(expr))expr+='×';expr+='1÷(';upd();}
+ else if(k==='ANS'){if(lastRes)insertVal(lastRes);}
+ else if(k==='DEG'){d.deg=!d.deg;save();upd();}
+ else if(['MC','MR','M+','M−'].indexOf(k)>-1)memOp(k==='M−'?'M-':k);}
+function mk2(parent,list){list.forEach(function(it){var b=document.createElement('button');b.className='kk '+(it[1]||'');b.setAttribute('data-k',it[0]);b.textContent=it[0];
+ b.addEventListener('pointerdown',function(e){e.preventDefault();press(it[0]);});$(parent).appendChild(b);});}
+mk2('mem',[['MC','mm'],['MR','mm'],['M+','mm'],['M−','mm']]);
+mk2('sg',[['sin','sc'],['cos','sc'],['tan','sc'],['DEG','sc'],['ln','sc'],['log','sc'],['√','sc'],['x²','sc'],['xʸ','sc'],['(','sc'],[')','sc'],['n!','sc'],['π','sc'],['e','sc'],['ANS','sc'],['1/x','sc']]);
+mk2('keys',[['C','cl'],['⌫','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0'],['.'],['=','eq']]);
+addEventListener('keydown',function(e){if(d.tab==='tip'||(e.target&&e.target.tagName==='INPUT'))return;var k=e.key,m={'*':'×','/':'÷','-':'−'};
+ if(/^[0-9.]$/.test(k)||'+^()%!'.indexOf(k)>-1&&k.length===1){e.preventDefault();press(k);}else if(m[k]){e.preventDefault();press(m[k]);}
+ else if(k==='Enter'||k==='='){e.preventDefault();press('=');}else if(k==='Backspace')press('⌫');else if(k==='Escape')press('C');});
+$('hclr').onclick=function(){d.hist=[];save();upd();};
+function tipCalc(){var b=parseFloat($('bill').value)||0,p=d.tipPct,n=d.people,tip=b*p/100,tot=b+tip;if($('rnd').checked&&b>0){tot=Math.ceil(tot-1e-9);tip=tot-b;}
+ $('oT').textContent='$'+tip.toFixed(2);$('oN').textContent='$'+tot.toFixed(2);$('oP').textContent='$'+(tot/n).toFixed(2);$('pn').textContent=n;
+ Array.prototype.forEach.call($('pc').children,function(x){x.className=(+x.getAttribute('data-p')===p)?'on':'';});}
+[10,15,18,20,25].forEach(function(p){var b=document.createElement('button');b.setAttribute('data-p',p);b.textContent=p+'%';b.onclick=function(){d.tipPct=p;$('tpct').value='';save();tipCalc();};$('pc').appendChild(b);});
+$('bill').addEventListener('input',tipCalc);$('rnd').addEventListener('change',tipCalc);
+$('tpct').addEventListener('input',function(){var v=parseFloat($('tpct').value);if(!isNaN(v)&&v>=0&&v<=100){d.tipPct=v;save();tipCalc();}});
+$('pm').onclick=function(){if(d.people>1){d.people--;save();tipCalc();}};$('pa').onclick=function(){if(d.people<50){d.people++;save();tipCalc();}};
+function setTab(t){d.tab=t;save();$('cw').style.display=t==='tip'?'none':'';$('tip').style.display=t==='tip'?'block':'none';$('sci').style.display=t==='sci'?'block':'none';
+ Array.prototype.forEach.call($('gT').children,function(b){b.className='sg'+(b.getAttribute('data-v')===t?' on':'');});if(t==='tip')tipCalc();}
+[['basic','Basic'],['sci','Scientific'],['tip','Tip']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',m[0]);b.textContent=m[1];b.onclick=function(){setTab(m[0]);};$('gT').appendChild(b);});
+$('clr').onclick=function(){if(askReset()){d.hist=[];d.mem=0;d.count=0;expr='';justEq=false;save();upd();}};
+load();upd();setTab(d.tab);
+</script></body></html>
