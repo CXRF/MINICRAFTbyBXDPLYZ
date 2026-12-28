@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Whack-a-Mole</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#4a3320,#150e08 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#8d6e63}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #8d6e63;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#8d6e63}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#grid{display:grid;gap:10px;width:min(340px,90vw);margin:12px 0}
+.hole{aspect-ratio:1;border:0;border-radius:50%;background:radial-gradient(circle at 50% 60%,#2b1a0e,#5d4037);font-size:clamp(30px,11vw,56px);color:#fff;box-shadow:inset 0 6px 12px rgba(0,0,0,.6);touch-action:manipulation;padding:0;line-height:1;overflow:hidden}
+.hole.up{background:radial-gradient(circle at 50% 60%,#6d4c41,#8d6e63);animation:pop .14s ease-out}
+.hole.gold{background:radial-gradient(circle at 50% 60%,#f9a825,#ffd54f);animation:pop .14s ease-out}
+.hole.hit{animation:hit .22s}
+@keyframes pop{from{transform:translateY(45%) scale(.5)}to{transform:none}}
+@keyframes hit{0%{transform:scale(1.25) rotate(-8deg)}50%{transform:scale(.9) rotate(8deg)}100%{transform:none}}
+#msg{text-align:center}
+</style></head><body>
+<h1>🔨 Whack-a-Mole</h1><p class="s">Smack the moles before they hide. Avoid the bombs!</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Pick a grid: 3x3 (easier) or 4x4 (harder). Tap Start. You have 30 seconds.</li>
+<li>Tap each mole 🐹 when it pops up for +1 point.</li>
+<li>The golden star 🌟 is rare and worth +5, but it hides quickly.</li>
+<li>Do not tap the bombs 💣. Each bomb costs 3 points and breaks your combo.</li>
+<li>Combo: every 5 hits in a row gives +2 bonus points. A missed mole breaks it.</li>
+<li>Moles get faster the longer you play. Your best score is saved for each grid.</li>
+</ul></details>
+<div class="opt"><span class="lb">Grid</span><span id="gG"></span></div>
+<div id="msg">Tap Start to play!</div>
+<div id="grid"></div>
+<div class="row"><div class="box">Score<b id="sS">0</b></div><div class="box">Time left<b id="sL">30</b></div><div class="box">Combo<b id="sC">0</b></div><div class="box">Best<b id="sB">0</b></div></div>
+<div id="acts">
+<button class="btn main" id="start">Start</button>
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+var rArm=false,rT=null;
+function askReset(){var b=$('clr');if(!rArm){rArm=true;b.textContent='Tap again to confirm';b.style.background='#c62828';rT=setTimeout(function(){rArm=false;b.textContent='Reset Records';b.style.background='';},3000);return false;}clearTimeout(rT);rArm=false;b.style.background='';b.textContent='Records reset!';setTimeout(function(){b.textContent='Reset Records';},1500);return true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='whack_save_v1',d={best:0,bests:{},games:0,n:3,snd:true},DUR=30,score=0,hits=0,missed=0,combo=0,running=false,t0=0,tk=null,sp=null,moles={},hb=[];
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.best=x.best|0;d.games=x.games|0;d.snd=x.snd!==false;if(x.n===4)d.n=4;if(x.bests&&typeof x.bests==='object')d.bests=x.bests;}}catch(e){}}
+function msg(t){$('msg').textContent=t;}
+function stats(){$('sS').textContent=score;$('sC').textContent=combo;$('sB').textContent=d.bests[d.n]|0;
+ Array.prototype.forEach.call($('gG').children,function(b){b.className='sg'+(+b.getAttribute('data-n')===d.n?' on':'');});sndBtn();}
+function setHole(i,t,cls){hb[i].textContent=t;hb[i].className='hole'+(cls?' '+cls:'');}
+function hide(i){if(moles[i]){clearTimeout(moles[i].t);delete moles[i];}setHole(i,'','');}
+function spawn(){if(!running)return;var N=d.n*d.n,el=(performance.now()-t0)/1000,life=Math.max(450,1000-el*18),gap=Math.max(330,800-el*14),free=[];
+ for(var i=0;i<N;i++)if(!moles[i])free.push(i);
+ if(free.length){var i2=free[Math.floor(Math.random()*free.length)],r=Math.random(),type=r<.12?'bomb':r<.2?'gold':'mole',lf=type==='gold'?life*.7:life;
+  setHole(i2,type==='bomb'?'💣':type==='gold'?'🌟':'🐹',type==='gold'?'gold':'up');
+  moles[i2]={type:type,t:setTimeout(function(){if(moles[i2]){if(moles[i2].type!=='bomb'){missed++;combo=0;stats();}delete moles[i2];setHole(i2,'','');}},lf)};}
+ sp=setTimeout(spawn,gap*(.6+Math.random()*.8));}
+function hit(i){if(!running)return;var m=moles[i];if(!m)return;clearTimeout(m.t);delete moles[i];
+ if(m.type==='bomb'){score=Math.max(0,score-3);combo=0;tone(120,.3,.25,0,'sawtooth');}
+ else{var pts=m.type==='gold'?5:1;score+=pts;hits++;combo++;if(combo%5===0){score+=2;tone(1000,.15,.2,.08);}tone(600+Math.random()*200,.08,.2,0);}
+ setHole(i,'💥','hit');setTimeout(function(){if(!moles[i])setHole(i,'','');},230);stats();}
+function tick(){var left=DUR-(performance.now()-t0)/1000;if(left<=0){end();return;}$('sL').textContent=Math.ceil(left);}
+function build(){var g=$('grid');g.innerHTML='';hb=[];g.style.gridTemplateColumns='repeat('+d.n+',1fr)';
+ for(var i=0;i<d.n*d.n;i++)(function(i){var b=document.createElement('button');b.className='hole';b.addEventListener('pointerdown',function(e){e.preventDefault();hit(i);});g.appendChild(b);hb.push(b);})(i);}
+function start(){score=0;hits=0;missed=0;combo=0;moles={};build();running=true;t0=performance.now();$('start').style.display='none';msg('Whack them!');$('sL').textContent=DUR;stats();tk=setInterval(tick,100);spawn();}
+function end(){running=false;clearInterval(tk);clearTimeout(sp);for(var i=0;i<hb.length;i++)hide(i);$('sL').textContent=0;d.games++;var nb=score>(d.bests[d.n]|0);if(nb)d.bests[d.n]=score;if(score>d.best)d.best=score;save();
+ var tot=hits+missed,acc=tot?Math.round(hits/tot*100):0;msg('⏰ Time! Score '+score+'. Hit '+hits+', missed '+missed+' ('+acc+'%).'+(nb&&score>0?' New best!':''));[523,659,784].forEach(function(f,k){tone(f,.18,.2,k*.1);});
+ $('start').textContent='Play Again';$('start').style.display='';stats();}
+[3,4].forEach(function(n){var b=document.createElement('button');b.className='sg';b.setAttribute('data-n',n);b.textContent=n+'x'+n;b.onclick=function(){if(running)return;d.n=n;save();build();stats();};$('gG').appendChild(b);});
+$('start').onclick=start;
+$('clr').onclick=function(){if(askReset()){d.best=0;d.bests={};d.games=0;save();stats();}};
+load();build();stats();
+</script></body></html>

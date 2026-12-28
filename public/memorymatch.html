@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Memory Match</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1f3a4a,#08121a 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#26a69a}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #26a69a;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#26a69a}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#board{display:grid;gap:8px;width:min(420px,96vw);margin:12px 0}
+.card{aspect-ratio:1;border:0;border-radius:14px;background:#37717a;color:#fff;font-size:clamp(24px,8vw,44px);font-weight:bold;box-shadow:0 4px 0 #1c3f46;touch-action:manipulation;padding:0;transition:transform .3s,background .2s}
+.card.up{background:#fff;transform:rotateY(360deg)}
+.card.done{background:#2e7d32;box-shadow:none;transform:rotateY(360deg) scale(.95)}
+</style></head><body>
+<h1>🃏 Memory Match</h1><p class="s">Flip the cards and find all the pairs</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Pick a size (Easy 6 pairs, Medium 8, Hard 12) and a theme (Animals, Food or Space).</li>
+<li>Tap a card to flip it, then tap a second card.</li>
+<li>If the two match, they stay face up. If not, they flip back.</li>
+<li>Match all the pairs with as few moves as you can.</li>
+<li>Peek: tap the Peek button to see every card for 2 seconds. It costs 3 moves, and you get one per game.</li>
+<li>Your fewest moves and fastest time are saved for each size.</li>
+</ul></details>
+<div class="opt"><span class="lb">Size</span><span id="gZ"></span></div>
+<div class="opt"><span class="lb">Theme</span><span id="gH"></span></div>
+<div id="msg">Find the pairs!</div>
+<div id="board"></div>
+<button class="btn" id="peek">👀 Peek (+3 moves)</button>
+<div class="row"><div class="box">Moves<b id="sM">0</b></div><div class="box">Time<b id="sT">0s</b></div><div class="box">Best moves<b id="sB">-</b></div><div class="box">Best time<b id="sX">-</b></div></div>
+<div id="acts">
+<button class="btn main" id="again">New Game</button>
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+var rArm=false,rT=null;
+function askReset(){var b=$('clr');if(!rArm){rArm=true;b.textContent='Tap again to confirm';b.style.background='#c62828';rT=setTimeout(function(){rArm=false;b.textContent='Reset Records';b.style.background='';},3000);return false;}clearTimeout(rT);rArm=false;b.style.background='';b.textContent='Records reset!';setTimeout(function(){b.textContent='Reset Records';},1500);return true;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='memory_save_v1',d={size:'easy',theme:'animals',best:{},games:0,snd:true},SZ={easy:[4,6],medium:[4,8],hard:[6,12]},
+ TH={animals:['🐶','🐱','🦊','🐸','🐼','🦁','🐵','🐙','🦄','🐢','🐧','🦋'],food:['🍎','🍕','🍔','🍟','🍩','🍪','🍉','🍌','🍇','🍓','🥕','🌮'],space:['🚀','🌍','🌙','⭐','🪐','☄️','👽','🛸','☀️','🌟','🛰️','🌌']},
+ TN={animals:'Animals',food:'Food',space:'Space'},cards=[],btns=[],first=-1,lock=false,moves=0,t0=0,tk=null,matched=0,over=false,peeked=false;
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.games=x.games|0;d.snd=x.snd!==false;if(SZ[x.size])d.size=x.size;if(TH[x.theme])d.theme=x.theme;if(x.best&&typeof x.best==='object')d.best=x.best;}}catch(e){}}
+function msg(t){$('msg').textContent=t;}
+function stats(){var b=d.best[d.size];$('sM').textContent=moves;$('sB').textContent=b?b.m:'-';$('sX').textContent=b?b.t+'s':'-';$('peek').disabled=peeked||over||lock;sndBtn();
+ Array.prototype.forEach.call($('gZ').children,function(x){x.className='sg'+(x.getAttribute('data-z')===d.size?' on':'');});
+ Array.prototype.forEach.call($('gH').children,function(x){x.className='sg'+(x.getAttribute('data-z')===d.theme?' on':'');});}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function show(i){var c=cards[i],b=btns[i];b.textContent=(c.up||c.done)?c.e:'?';b.className='card'+(c.done?' done':c.up?' up':'');}
+function newGame(){clearInterval(tk);var n=SZ[d.size][1],list=[];for(var i=0;i<n;i++){list.push({e:TH[d.theme][i],up:false,done:false});list.push({e:TH[d.theme][i],up:false,done:false});}
+ cards=shuffle(list);first=-1;lock=false;moves=0;matched=0;over=false;t0=0;peeked=false;$('sT').textContent='0s';msg('Find the pairs!');
+ var b=$('board');b.style.gridTemplateColumns='repeat('+SZ[d.size][0]+',1fr)';b.innerHTML='';btns=[];
+ cards.forEach(function(c,i){var e=document.createElement('button');e.className='card';e.textContent='?';e.addEventListener('click',function(){flip(i);});b.appendChild(e);btns.push(e);});stats();}
+function flip(i){var c=cards[i];if(lock||over||c.up||c.done)return;if(!t0){t0=performance.now();tk=setInterval(function(){$('sT').textContent=Math.floor((performance.now()-t0)/1000)+'s';},250);}
+ c.up=true;tone(400+i*15,.08,.15,0);show(i);
+ if(first<0){first=i;return;}
+ moves++;var a=cards[first],ai=first;first=-1;
+ if(a.e===c.e){a.done=c.done=true;matched++;tone(800,.15,.2,0);show(ai);show(i);stats();if(matched===SZ[d.size][1])win();}
+ else{lock=true;stats();setTimeout(function(){a.up=false;c.up=false;lock=false;show(ai);show(i);stats();},800);}}
+function peek(){if(peeked||over||lock)return;peeked=true;lock=true;moves+=3;if(!t0){t0=performance.now();tk=setInterval(function(){$('sT').textContent=Math.floor((performance.now()-t0)/1000)+'s';},250);}
+ cards.forEach(function(c,i){btns[i].textContent=c.e;btns[i].className='card up';});stats();
+ setTimeout(function(){lock=false;cards.forEach(function(c,i){show(i);});stats();},2000);}
+function win(){over=true;clearInterval(tk);var t=Math.floor((performance.now()-t0)/1000);$('sT').textContent=t+'s';d.games++;var b=d.best[d.size]||{m:0,t:0},nm=!b.m||moves<b.m,nt=!b.t||t<b.t;
+ d.best[d.size]={m:nm?moves:b.m,t:nt?t:b.t};save();msg('🎉 You won in '+moves+' moves and '+t+'s!'+(nm||nt?' New best!':''));[523,659,784,1047].forEach(function(f,k){tone(f,.2,.2,k*.1);});stats();}
+[['easy','Easy'],['medium','Medium'],['hard','Hard']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-z',m[0]);b.textContent=m[1];b.onclick=function(){d.size=m[0];save();newGame();};$('gZ').appendChild(b);});
+Object.keys(TN).forEach(function(k){var b=document.createElement('button');b.className='sg';b.setAttribute('data-z',k);b.textContent=TN[k];b.onclick=function(){d.theme=k;save();newGame();};$('gH').appendChild(b);});
+$('peek').onclick=peek;$('again').onclick=newGame;
+$('clr').onclick=function(){if(askReset()){d.best={};d.games=0;save();newGame();}};
+load();newGame();
+</script></body></html>
