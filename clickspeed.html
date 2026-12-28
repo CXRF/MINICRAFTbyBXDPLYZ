@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Click Speed Test</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#1f3a2a,#08140d 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#43a047}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #43a047;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#43a047}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#tap{width:min(300px,80vw);height:min(300px,80vw);border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#66bb6a,#2e7d32);color:#fff;font-size:34px;font-weight:bold;box-shadow:0 8px 0 #1b5e20,0 12px 22px rgba(0,0,0,.5);margin:12px 0;touch-action:manipulation}
+#tap:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 #1b5e20}
+#tap:disabled{opacity:.6}
+#big{font-size:48px;font-weight:bold;min-height:60px;text-align:center}
+#rk{font-size:22px;font-weight:bold;min-height:30px;text-align:center}
+#two{display:none;width:min(420px,100%);flex-direction:column;gap:8px;margin:8px 0}
+.pp{height:190px;border-radius:22px;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:bold;color:#fff;background:#37474f;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:manipulation;padding:10px}
+.pp .n{font-size:56px}.pp small{font-size:15px;font-weight:normal;opacity:.9}
+.pp.go{background:#2e7d32}.pp.win{background:#1565c0}.pp.lose{background:#ef6c00}.pp.tie{background:#6a1b9a}
+#pT{transform:rotate(180deg)}
+#bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px}
+#p2t{font-size:26px;font-weight:bold}#p2s{font-size:17px;font-weight:bold}#p2m{font-size:15px;opacity:.9;min-height:20px;text-align:center}
+#bar .btn{margin:2px 0;padding:10px;font-size:16px}
+</style></head><body>
+<h1>👆 Click Speed Test</h1><p class="s">How many taps can you do in a few seconds?</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Pick a time: 5, 10 or 30 seconds.</li>
+<li>Solo: tap the big button as fast as you can. The timer starts on your first tap.</li>
+<li>When time is up you see your taps, your clicks per second (CPS) and a rank title.</li>
+<li>Ranks go from Sleepy Snail up to Superhuman. Your best CPS for each time is saved.</li>
+<li>2 Players: put the device flat between you. Player 1 taps the bottom pad and Player 2 taps the top pad.</li>
+<li>Press Start Race. After the 3-2-1 countdown, tap your pad as fast as you can. Most taps wins.</li>
+<li>The space bar and Enter key also count as taps in Solo.</li>
+</ul></details>
+<div class="opt"><span class="lb">Mode</span><span id="gM"></span></div>
+<div class="opt"><span class="lb">Time</span><span id="gT"></span></div>
+<div id="solo" style="display:flex;flex-direction:column;align-items:center;width:100%">
+<div id="big">0</div>
+<div id="msg">Tap the button to start!</div>
+<div id="rk"></div>
+<button id="tap">TAP!</button>
+<div class="row"><div class="box">Time left<b id="sL">-</b></div><div class="box">Best CPS (this time)<b id="sB">-</b></div><div class="box">Best rank<b id="sK" style="font-size:16px">-</b></div><div class="box">Tests<b id="sT">0</b></div></div>
+</div>
+<div id="two">
+<button class="pp" id="pT"></button>
+<div id="bar"><div id="p2t">-</div><div id="p2s"></div><div id="p2m"></div><button class="btn main" id="p2go">Start Race</button></div>
+<button class="pp" id="pB"></button>
+</div>
+<div id="acts">
+<button class="btn main" id="again" style="display:none">Try Again</button>
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='cps_save_v1',d={best:{},tests:0,dur:10,mode:'solo',snd:true},count=0,running=false,ended=false,startT=0,ticker=null;
+function rank(c){return c>=11?'🚀 Superhuman':c>=9?'⚙️ Machine':c>=7?'🔥 Pro':c>=5?'👍 Skilled':c>=3?'🙂 Rookie':'🐌 Sleepy Snail';}
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.tests=x.tests|0;d.dur=[5,10,30].indexOf(x.dur)>-1?x.dur:10;d.snd=x.snd!==false;if(x.mode==='two')d.mode='two';if(x.best&&typeof x.best==='object')d.best=x.best;}}catch(e){}}
+function stats(){var b=d.best[d.dur];$('sB').textContent=b?(+b).toFixed(1):'-';$('sK').textContent=b?rank(+b):'-';$('sT').textContent=d.tests;sndBtn();
+ Array.prototype.forEach.call($('gT').children,function(x){x.className='sg'+(+x.getAttribute('data-t')===d.dur?' on':'');});
+ Array.prototype.forEach.call($('gM').children,function(x){x.className='sg'+(x.getAttribute('data-m')===d.mode?' on':'');});
+ $('solo').style.display=d.mode==='solo'?'flex':'none';$('two').style.display=d.mode==='two'?'flex':'none';}
+function reset(){clearInterval(ticker);count=0;running=false;ended=false;$('big').textContent='0';$('msg').textContent='Tap the button to start!';$('rk').textContent='';$('sL').textContent=d.dur+'.0';$('tap').disabled=false;$('again').style.display='none';stats();}
+function tap(){if(d.mode!=='solo'||ended)return;if(!running){running=true;startT=performance.now();ticker=setInterval(tick,50);$('msg').textContent='Go go go!';}
+ count++;$('big').textContent=count;tone(500+Math.min(count,40)*10,.04,.12,0);}
+function tick(){var left=d.dur-(performance.now()-startT)/1000;if(left<=0){finish();return;}$('sL').textContent=left.toFixed(1);}
+function finish(){clearInterval(ticker);running=false;ended=true;$('sL').textContent='0.0';$('tap').disabled=true;
+ var cps=count/d.dur,b=d.best[d.dur],nb=!b||cps>b;if(nb)d.best[d.dur]=cps;d.tests++;
+ $('rk').textContent=rank(cps);
+ $('msg').textContent=count+' taps = '+cps.toFixed(1)+' CPS.'+(nb?' New best!':'');[523,659,784].forEach(function(f,i){tone(f,.18,.2,i*.1);});
+ $('again').style.display='';save();stats();}
+var m2={n:[0,0],cd:false,run:false,t0:0,tk:null,tm:null,w:[0,0]},pp=[$('pB'),$('pT')];
+function paint(i,cls,main,sub){pp[i].className='pp '+cls;pp[i].innerHTML='<div class="n">'+main+'</div><small>'+sub+'</small>';}
+function p2score(){$('p2s').textContent='Wins - Player 1: '+m2.w[0]+'  |  Player 2: '+m2.w[1];}
+function p2reset(){clearInterval(m2.tk);clearTimeout(m2.tm);m2.n=[0,0];m2.cd=false;m2.run=false;paint(0,'','Player 1','bottom pad');paint(1,'','Player 2','top pad');
+ $('p2t').textContent=d.dur+'.0s';$('p2m').textContent='Most taps wins. Press Start Race.';$('p2go').textContent='Start Race';$('p2go').disabled=false;p2score();}
+function p2start(){if(m2.cd||m2.run)return;m2.n=[0,0];m2.cd=true;$('p2go').disabled=true;paint(0,'','Get ready','');paint(1,'','Get ready','');
+ var c=3;$('p2t').textContent=c;$('p2m').textContent='Fingers ready!';tone(500,.1,.2,0);
+ function step(){c--;if(c>0){$('p2t').textContent=c;tone(500,.1,.2,0);m2.tm=setTimeout(step,800);}else{m2.cd=false;m2.run=true;m2.t0=performance.now();tone(900,.2,.25,0);$('p2m').textContent='TAP TAP TAP!';paint(0,'go',0,'tap!');paint(1,'go',0,'tap!');m2.tk=setInterval(p2tick,50);}}
+ m2.tm=setTimeout(step,800);}
+function p2tick(){var left=d.dur-(performance.now()-m2.t0)/1000;if(left<=0){p2finish();return;}$('p2t').textContent=left.toFixed(1)+'s';}
+function p2tap(i){if(d.mode!=='two'||!m2.run)return;m2.n[i]++;pp[i].querySelector('.n').textContent=m2.n[i];tone(500+Math.min(m2.n[i],40)*10,.04,.1,0);}
+function p2finish(){clearInterval(m2.tk);m2.run=false;$('p2t').textContent='0.0s';var a=m2.n[0],b=m2.n[1],ca=(a/d.dur).toFixed(1),cb=(b/d.dur).toFixed(1);
+ if(a===b){paint(0,'tie',a,ca+' CPS - tie');paint(1,'tie',b,cb+' CPS - tie');$('p2m').textContent="It's a tie!";}
+ else{var w=a>b?0:1;m2.w[w]++;paint(w,'win',m2.n[w],(m2.n[w]/d.dur).toFixed(1)+' CPS - winner!');paint(1-w,'lose',m2.n[1-w],(m2.n[1-w]/d.dur).toFixed(1)+' CPS');$('p2m').textContent='🏆 Player '+(w+1)+' wins! '+rank(m2.n[w]/d.dur);[523,659,784,1047].forEach(function(f,i){tone(f,.2,.2,i*.1);});}
+ p2score();$('p2go').textContent='Race Again';$('p2go').disabled=false;}
+pp[0].addEventListener('pointerdown',function(e){e.preventDefault();p2tap(0);});
+pp[1].addEventListener('pointerdown',function(e){e.preventDefault();p2tap(1);});
+$('p2go').onclick=p2start;
+[5,10,30].forEach(function(t){var b=document.createElement('button');b.className='sg';b.setAttribute('data-t',t);b.textContent=t+'s';b.onclick=function(){if(running||m2.run||m2.cd)return;d.dur=t;save();reset();p2reset();};$('gT').appendChild(b);});
+[['solo','Solo'],['two','2 Players']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-m',m[0]);b.textContent=m[1];
+ b.onclick=function(){if(running||m2.run||m2.cd)return;d.mode=m[0];save();reset();p2reset();};$('gM').appendChild(b);});
+$('tap').addEventListener('pointerdown',function(e){e.preventDefault();tap();});
+$('tap').addEventListener('keydown',function(e){e.preventDefault();});
+addEventListener('keydown',function(e){if(d.mode==='solo'&&(e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();tap();}});
+$('again').onclick=reset;
+$('clr').onclick=function(){if(confirm('Reset your records?')){d.best={};d.tests=0;save();reset();}};
+load();reset();p2reset();
+</script></body></html>
