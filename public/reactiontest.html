@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reaction Test</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#3a1f1f,#120808 70%);color:#fff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 16px;overflow-x:hidden;-webkit-user-select:none;user-select:none}
+h1{margin:8px 0 4px;text-align:center}
+p.s{margin:0 0 10px;opacity:.75;text-align:center}
+.how{width:min(420px,100%);margin:0 0 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+.how summary{font-weight:bold;cursor:pointer;font-size:16px}
+.how ul{margin:8px 0 0;padding-left:20px}.how li{margin:3px 0}
+#msg{font-size:22px;font-weight:bold;min-height:34px;margin:6px 0;text-align:center}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+.box{background:rgba(0,0,0,.3);border-radius:12px;padding:8px 14px;text-align:center;min-width:84px;font-size:13px}
+.box b{display:block;font-size:22px}
+.btn{width:200px;margin:6px 0;padding:14px;border:0;border-radius:12px;font-size:18px;font-weight:bold;color:#fff;background:#455a64}
+.btn.main{background:#e53935}
+.sg{min-width:44px;padding:8px 12px;font-size:14px;border:2px solid #e53935;background:transparent;color:#fff;margin:0 -1px;font-weight:bold}
+.sg.on{background:#e53935}
+.opt{display:flex;flex-direction:column;align-items:center;margin:6px 0}
+.lb{font-size:13px;margin-bottom:4px;opacity:.8}
+#acts{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+a.backhub{display:block;width:240px;text-align:center;margin-top:22px;padding:16px;border-radius:14px;background:#455a64;color:#fff;font-size:20px;font-weight:bold;text-decoration:none}
+#pad{width:min(420px,100%);height:260px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:26px;font-weight:bold;margin:10px 0;background:#37474f;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:manipulation;cursor:pointer;padding:12px}
+#pad small,.pp small{font-size:15px;font-weight:normal;opacity:.9;margin-top:6px;display:block}
+#pad.wait,.pp.wait{background:#c62828}#pad.go,.pp.go{background:#2e7d32}#pad.early,.pp.lose{background:#ef6c00}#pad.done,.pp.win{background:#1565c0}
+#big{font-size:54px}
+#last{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;min-height:34px;margin:4px 0}
+.ch{background:rgba(0,0,0,.35);padding:6px 11px;border-radius:99px;font-size:14px;font-weight:bold}
+#two{display:none;width:min(420px,100%);flex-direction:column;gap:8px;margin:8px 0}
+.pp{height:170px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:bold;background:#37474f;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:manipulation;padding:10px}
+#pT{transform:rotate(180deg)}
+#bar{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px}
+#sc{font-size:20px;font-weight:bold}#bm{font-size:15px;opacity:.9;min-height:20px;text-align:center}
+#bar .btn{margin:2px 0;padding:10px;font-size:16px}
+</style></head><body>
+<h1>⚡ Reaction Test</h1><p class="s">How fast are your reflexes?</p>
+<details class="how"><summary>📖 How to play</summary><ul>
+<li>Solo: tap the box to start. It turns red. Wait, then tap the moment it turns green.</li>
+<li>Tapping while it is still red is a false start, and it gets counted.</li>
+<li>Your time shows in milliseconds with a rank and a rough percentile. Under 200 ms is very fast.</li>
+<li>2 Players: put the device flat between you. Player 1 uses the bottom half and Player 2 the top half.</li>
+<li>Press Start Round. When both turn green, the first to tap wins the round. Tap early and you lose the round. First to 3 wins the match.</li>
+<li>The percentile is a rough guess based on the typical online median of about 273 ms. Phones usually read slower than computers.</li>
+</ul></details>
+<div class="opt"><span class="lb">Mode</span><span id="gM"></span></div>
+<div id="solo">
+<div id="pad"></div>
+<div id="last"></div>
+<div class="row"><div class="box">Best<b id="sB">-</b></div><div class="box">Avg (last 5)<b id="sA">-</b></div><div class="box">Tests<b id="sT">0</b></div><div class="box">False starts<b id="sF">0</b></div></div>
+</div>
+<div id="two">
+<div class="pp" id="pT"></div>
+<div id="bar"><div id="sc"></div><div id="bm"></div><button class="btn main" id="p2go">Start Round</button></div>
+<div class="pp" id="pB"></div>
+</div>
+<div id="acts">
+
+<button class="btn" id="clr">Reset Records</button>
+<button class="btn" id="snd">Sound: On</button>
+</div>
+<a class="backhub" href="/hub.html">&larr; Back to hub</a>
+<script>
+function $(i){return document.getElementById(i);}
+var AC=null;
+function ctx(){if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C();}if(AC&&AC.state==='suspended')AC.resume();return AC;}
+function tone(f,l,v,t0,ty){var a=ctx();if(!a||!d.snd)return;var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+l);}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+function sndBtn(){$('snd').textContent='Sound: '+(d.snd?'On':'Off');}
+$('snd').onclick=function(){d.snd=!d.snd;save();sndBtn();if(d.snd)tone(1000,.1,.2,0);};
+var KEY='reaction_save_v1',d={best:0,tests:0,recent:[],fs:0,mode:'solo',snd:true},st='idle',t0=0,timer=null,pad=$('pad');
+var PCT=[[150,99.9],[190,99],[220,85],[250,65],[273,50],[300,30],[350,12],[450,3],[600,1]];
+function pct(ms){if(ms<=PCT[0][0])return PCT[0][1];for(var i=1;i<PCT.length;i++){if(ms<=PCT[i][0]){var a=PCT[i-1],b=PCT[i];return a[1]+(b[1]-a[1])*(ms-a[0])/(b[0]-a[0]);}}return 1;}
+function pctText(ms){var p=pct(ms);return p>=99?'Faster than about 99% of online players':p>=1?'Faster than about '+Math.round(p)+'% of online players':'';}
+function rank(ms){return ms<190?'🏆 Elite':ms<220?'⚡ Lightning fast!':ms<250?'🔥 Great!':ms<300?'👍 Good':ms<400?'🙂 Average':'🐢 Keep practicing';}
+function load(){try{var x=JSON.parse(localStorage.getItem(KEY));if(x){d.best=x.best|0;d.tests=x.tests|0;d.fs=x.fs|0;d.snd=x.snd!==false;if(x.mode==='two')d.mode='two';if(Array.isArray(x.recent))d.recent=x.recent.slice(-5).map(function(n){return n|0;});}}catch(e){}}
+function avg(){return d.recent.length?Math.round(d.recent.reduce(function(a,b){return a+b;},0)/d.recent.length):0;}
+function stats(){$('sB').textContent=d.best?d.best+' ms':'-';$('sA').textContent=d.recent.length?avg()+' ms':'-';$('sT').textContent=d.tests;$('sF').textContent=d.fs;sndBtn();
+ var l=$('last');l.innerHTML='';d.recent.forEach(function(n){var e=document.createElement('span');e.className='ch';e.textContent=n+' ms';l.appendChild(e);});
+ Array.prototype.forEach.call($('gM').children,function(b){b.className='sg'+(b.getAttribute('data-m')===d.mode?' on':'');});
+ $('solo').style.display=d.mode==='solo'?'':'none';$('two').style.display=d.mode==='two'?'flex':'none';}
+function show(cls,html){pad.className=cls;pad.innerHTML=html;}
+function idle(){st='idle';show('','Tap to start<small>Wait for green, then tap fast</small>');}
+function begin(){st='wait';show('wait','Wait for green...<small>Do not tap yet!</small>');
+ timer=setTimeout(function(){st='go';t0=performance.now();show('go','TAP NOW!');tone(880,.12,.25,0);},1500+Math.random()*3500);}
+function press(){
+ if(d.mode!=='solo')return;
+ if(st==='idle'||st==='early'||st==='done'){begin();}
+ else if(st==='wait'){clearTimeout(timer);st='early';d.fs++;save();stats();show('early','Too soon! 😅<small>False starts: '+d.fs+'. Tap to try again</small>');tone(200,.25,.2,0,'sawtooth');}
+ else if(st==='go'){var ms=Math.round(performance.now()-t0);st='done';d.tests++;d.recent.push(ms);d.recent=d.recent.slice(-5);
+  var nb=!d.best||ms<d.best;if(nb)d.best=ms;
+  show('done','<div id="big">'+ms+' ms</div>'+rank(ms)+'<small>'+pctText(ms)+'</small><small>'+(nb?'New best! ':'')+'Tap to try again</small>');
+  [660,880].forEach(function(f,i){tone(f,.15,.2,i*.1);});save();stats();}}
+pad.addEventListener('pointerdown',function(e){e.preventDefault();press();});
+var m2={s:[0,0],st:'idle',timer:null,t0:0,over:false},pp=[$('pB'),$('pT')];
+function pset(i,cls,html){pp[i].className='pp '+cls;pp[i].innerHTML=html;}
+function p2draw(){$('sc').textContent='Player 1: '+m2.s[0]+'  |  Player 2: '+m2.s[1];}
+function p2reset(){clearTimeout(m2.timer);m2={s:[0,0],st:'idle',timer:null,t0:0,over:false};pset(0,'','Player 1<small>Bottom side</small>');pset(1,'','Player 2<small>Top side</small>');$('bm').textContent='First to 3 wins the match.';$('p2go').textContent='Start Round';p2draw();}
+function p2start(){if(m2.st==='wait'||m2.st==='go')return;if(m2.over){p2reset();}
+ m2.st='wait';$('p2go').textContent='...';$('bm').textContent='Wait for green. Tap early and you lose the round!';pset(0,'wait','Wait...');pset(1,'wait','Wait...');
+ m2.timer=setTimeout(function(){m2.st='go';m2.t0=performance.now();pset(0,'go','TAP!');pset(1,'go','TAP!');tone(880,.12,.25,0);},1500+Math.random()*3500);}
+function p2end(w,wHtml,lHtml,note){m2.st='done';clearTimeout(m2.timer);m2.s[w]++;pset(w,'win',wHtml);pset(1-w,'lose',lHtml);p2draw();
+ if(m2.s[w]>=3){m2.over=true;$('bm').textContent='🏆 Player '+(w+1)+' wins the match! '+note;$('p2go').textContent='New Match';[523,659,784,1047].forEach(function(f,i){tone(f,.2,.2,i*.1);});}
+ else{$('bm').textContent='Player '+(w+1)+' wins the round. '+note;$('p2go').textContent='Next Round';tone(660,.15,.2,0);}}
+function p2tap(i){if(d.mode!=='two')return;
+ if(m2.st==='wait'){tone(200,.25,.2,0,'sawtooth');p2end(1-i,'You win!<small>Other player tapped too soon</small>','Too soon! 😅','Player '+(i+1)+' tapped too soon.');}
+ else if(m2.st==='go'){var ms=Math.round(performance.now()-m2.t0);p2end(i,'You win!<small>'+ms+' ms</small>','Too slow','Winning time: '+ms+' ms.');}}
+pp[0].addEventListener('pointerdown',function(e){e.preventDefault();p2tap(0);});
+pp[1].addEventListener('pointerdown',function(e){e.preventDefault();p2tap(1);});
+$('p2go').onclick=p2start;
+[['solo','Solo'],['two','2 Players']].forEach(function(m){var b=document.createElement('button');b.className='sg';b.setAttribute('data-m',m[0]);b.textContent=m[1];
+ b.onclick=function(){clearTimeout(timer);clearTimeout(m2.timer);d.mode=m[0];save();idle();p2reset();stats();};$('gM').appendChild(b);});
+addEventListener('keydown',function(e){if(d.mode==='solo'&&e.code==='Space'&&!e.repeat){e.preventDefault();press();}});
+$('clr').onclick=function(){if(confirm('Reset your records?')){d.best=0;d.tests=0;d.recent=[];d.fs=0;save();stats();clearTimeout(timer);idle();}};
+load();stats();idle();p2reset();
+</script></body></html>
