@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pop Race</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#1f2d3d;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#29b6f6;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #29b6f6;background:transparent;color:#29b6f6;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#29b6f6;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#cv{width:min(94vw,440px);height:auto;aspect-ratio:1;border-radius:16px;touch-action:manipulation;margin:6px 0;flex:none;display:block;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#turnInfo{gap:6px}.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;border:2px solid;background:rgba(255,255,255,.08);font-size:14px}.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}.chip.act{background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(255,255,255,.6)}.chip small{opacity:.8}</style></head><body>
+<h1>🎲 Pop Race</h1>
+<div id="turnInfo" class="row" style="font-size:18px;min-height:28px"></div>
+<canvas id="cv" width="352" height="352"></canvas>
+<div id="msg">Your turn! Pop the die.</div>
+<div class="row"><button class="b main" id="roll">💥 Pop the die!</button><button class="b" id="again">New Game</button></div>
+<div class="row"><span class="lb">Opponents (tap to add or remove)</span><span id="gO"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Get all 4 of your pawns around the board and into HOME before anyone else. You are red.</li>
+<li>Tap Pop the die. The number you get is how many squares one of your pawns moves. Tap a pawn to move it. If it has a choice, tap where it should go.</li>
+<li>You need a 6 to bring a pawn out of your yard onto your colored start square. When you roll a 6, you get to roll again.</li>
+<li>If none of your pawns are out yet, you get 3 tries to roll a 6.</li>
+<li>Land on someone else's pawn and you bump it back to its yard. You can't land on your own pawn.</li>
+<li>After one lap around, your pawn turns into your safe colored lane. Nobody can bump you there. You need the exact number to land on HOME.</li>
+<li>If you can move, you have to. If you can't move at all, your turn passes. Three 6s in a row loses your turn.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+var S0=[0,10,20,30],PCOL=['#e53935','#43a047','#ffb300','#1e88e5'],PDK=['#b71c1c','#2e7d32','#a86400','#0d47a1'],PNM=['Red','Green','Yellow','Blue'],PLT=['#ffcdd2','#c8e6c9','#ffe29a','#bbdefb'];
+var TRK=[],LANE=[[],[],[],[]],HOMEC=[],YARD=[[],[],[],[]],YC=[],i0;
+for(i0=0;i0<=10;i0++)TRK.push([i0,0]);for(i0=1;i0<=10;i0++)TRK.push([10,i0]);for(i0=9;i0>=0;i0--)TRK.push([i0,10]);for(i0=9;i0>=1;i0--)TRK.push([0,i0]);
+function rotC(x,y){return [10-y,x]}
+(function(){var base=[[1,1],[2,1],[3,1],[4,1]],home=[5,1],yc=[3,4],yard=[[2.6,3.2],[3.4,3.2],[2.6,4.0],[3.4,4.0]];
+ for(var p=0;p<4;p++){LANE[p]=base.map(function(b){return b.slice()});HOMEC[p]=home.slice();YC[p]=yc.slice();YARD[p]=yard.map(function(y){return y.slice()});
+  base=base.map(function(b){return rotC(b[0],b[1])});home=rotC(home[0],home[1]);yard=yard.map(function(y){return [11-y[1],y[0]]});yc=[11-yc[1],yc[0]]}})();
+function pawnXY(col,pos,idx){if(pos<0)return YARD[col][idx];if(pos<40){var t=TRK[(S0[col]+pos)%40];return [t[0]+.5,t[1]+.5]}if(pos<44){var l=LANE[col][pos-40];return [l[0]+.5,l[1]+.5]}var h=HOMEC[col];return [h[0]+.5+((idx%2)-.5)*.32,h[1]+.5+((idx>>1)-.5)*.32]}
+
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function starP(c,x,y,R,r){c.beginPath();for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath()}
+function tri(c,x,y,dx,dy,s){var px=-dy,py=dx;c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.lineTo(x-dx*s*.6+px*s*.8,y-dy*s*.6+py*s*.8);c.lineTo(x-dx*s*.6-px*s*.8,y-dy*s*.6-py*s*.8);c.closePath()}
+function labelPos(p){var x=3,y=4.95;for(var i=0;i<p;i++){var nx=11-y,ny=x;x=nx;y=ny}return [x,y]}
+function drawBase(c,cs,labels){labels=labels||['','','',''];var g=c.createRadialGradient(5.5*cs,5.5*cs,cs,5.5*cs,5.5*cs,8*cs);g.addColorStop(0,'#fbfcfe');g.addColorStop(1,'#dbe4ee');c.fillStyle=g;rrect(c,0,0,11*cs,11*cs,16);c.fill();c.strokeStyle='#546e7a';c.lineWidth=3;c.stroke();
+ var p,i;for(p=0;p<4;p++){var on=!!labels[p],y=YARD[p],cx=YC[p][0]*cs,cy=YC[p][1]*cs;c.globalAlpha=on?1:.35;
+  var yg=c.createRadialGradient(cx,cy,cs*.2,cx,cy,cs*1.55);yg.addColorStop(0,'#fff');yg.addColorStop(1,PLT[p]);c.fillStyle=yg;c.beginPath();c.arc(cx,cy,cs*1.5,0,7);c.fill();c.strokeStyle=PCOL[p];c.lineWidth=3;c.stroke();
+  y.forEach(function(q){c.fillStyle='rgba(0,0,0,.1)';c.beginPath();c.arc(q[0]*cs,q[1]*cs+2,cs*.36,0,7);c.fill();c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.arc(q[0]*cs,q[1]*cs,cs*.34,0,7);c.fill();c.strokeStyle=PCOL[p];c.globalAlpha=on?.45:.2;c.lineWidth=1.5;c.stroke();c.globalAlpha=on?1:.35});
+  if(labels[p]){var lp=labelPos(p),you=labels[p]==='YOU';c.font='bold '+Math.floor(cs*.4)+'px system-ui';var tw=c.measureText(labels[p]).width+cs*.5;c.fillStyle=you?PCOL[p]:'rgba(255,255,255,.9)';rrect(c,lp[0]*cs-tw/2,lp[1]*cs-cs*.28,tw,cs*.56,cs*.28);c.fill();c.strokeStyle=PCOL[p];c.lineWidth=2;c.stroke();c.fillStyle=you?'#fff':PDK[p];c.textAlign='center';c.textBaseline='middle';c.fillText(labels[p],lp[0]*cs,lp[1]*cs+1)}c.globalAlpha=1}
+ TRK.forEach(function(t,i){var sp=S0.indexOf(i);c.fillStyle='rgba(0,0,0,.12)';rrect(c,t[0]*cs+2,t[1]*cs+3,cs-3,cs-3,6);c.fill();c.fillStyle=sp>-1?PCOL[sp]:'#fff';rrect(c,t[0]*cs+1.5,t[1]*cs+1.5,cs-3,cs-3,6);c.fill();c.strokeStyle=sp>-1?PDK[sp]:'#cfd8dc';c.lineWidth=1.5;c.stroke();
+  if(sp>-1){var nx=TRK[(i+1)%40],dx=nx[0]-t[0],dy=nx[1]-t[1];if(dx>1||dx<-1||dy>1||dy<-1){var pv=TRK[(i+39)%40];dx=t[0]-pv[0];dy=t[1]-pv[1]}if(i===0){dx=1;dy=0}if(i===10){dx=0;dy=1}if(i===20){dx=-1;dy=0}if(i===30){dx=0;dy=-1}c.fillStyle='rgba(255,255,255,.9)';tri(c,(t[0]+.5)*cs,(t[1]+.5)*cs,dx,dy,cs*.26);c.fill()}});
+ for(var q=0;q<4;q++){c.globalAlpha=labels[q]?1:.3;LANE[q].forEach(function(l,j){c.fillStyle=PLT[q];rrect(c,l[0]*cs+1.5,l[1]*cs+1.5,cs-3,cs-3,6);c.fill();c.strokeStyle=PCOL[q];c.lineWidth=1.8;c.stroke();var nx=j<3?LANE[q][j+1]:HOMEC[q],dx=Math.sign(nx[0]-l[0]),dy=Math.sign(nx[1]-l[1]);c.fillStyle=PCOL[q];c.globalAlpha=(labels[q]?.55:.2);tri(c,(l[0]+.5)*cs,(l[1]+.5)*cs,dx,dy,cs*.2);c.fill();c.globalAlpha=labels[q]?1:.3});
+  var h=HOMEC[q],hg=c.createRadialGradient((h[0]+.5)*cs,(h[1]+.5)*cs,2,(h[0]+.5)*cs,(h[1]+.5)*cs,cs*.62);hg.addColorStop(0,'#fff');hg.addColorStop(1,PCOL[q]);c.fillStyle=hg;c.beginPath();c.arc((h[0]+.5)*cs,(h[1]+.5)*cs,cs*.58,0,7);c.fill();c.strokeStyle=PDK[q];c.lineWidth=2;c.stroke();c.fillStyle=PDK[q];starP(c,(h[0]+.5)*cs,(h[1]+.5)*cs,cs*.3,cs*.13);c.fill();c.globalAlpha=1}}
+function drawPawn(c,cs,x,y,col,ring,pulse){var u=cs*.33*(pulse?1+.06*Math.sin(Date.now()/160):1),X=x*cs,Y=y*cs+cs*.06;c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(X,Y+u*.95,u*.95,u*.3,0,0,7);c.fill();
+ var bg=c.createLinearGradient(X-u,Y,X+u,Y);bg.addColorStop(0,PDK[col]);bg.addColorStop(.35,PCOL[col]);bg.addColorStop(1,PDK[col]);c.fillStyle=bg;c.beginPath();c.moveTo(X-u*.9,Y+u*.85);c.quadraticCurveTo(X-u*.8,Y+u*.1,X-u*.3,Y-u*.25);c.lineTo(X+u*.3,Y-u*.25);c.quadraticCurveTo(X+u*.8,Y+u*.1,X+u*.9,Y+u*.85);c.quadraticCurveTo(X,Y+u*1.1,X-u*.9,Y+u*.85);c.closePath();c.fill();c.strokeStyle=PDK[col];c.lineWidth=1.6;c.stroke();
+ c.fillStyle=PDK[col];c.beginPath();c.ellipse(X,Y-u*.2,u*.5,u*.14,0,0,7);c.fill();
+ var hg=c.createRadialGradient(X-u*.2,Y-u*.85,u*.05,X,Y-u*.6,u*.6);hg.addColorStop(0,'#fff');hg.addColorStop(.3,PCOL[col]);hg.addColorStop(1,PDK[col]);c.fillStyle=hg;c.beginPath();c.arc(X,Y-u*.62,u*.52,0,7);c.fill();c.stroke();
+ c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(X-u*.18,Y-u*.8,u*.16,u*.1,-.5,0,7);c.fill();
+ if(ring){c.strokeStyle='#212121';c.lineWidth=3;c.beginPath();c.ellipse(X,Y+u*.9,u*1.25,u*.5,0,0,7);c.stroke()}
+ if(pulse){var b=Math.abs(Math.sin(Date.now()/220))*u*.35;c.fillStyle='#fff';c.strokeStyle='#212121';c.lineWidth=1.8;tri(c,X,Y-u*1.65-b,0,1,u*.45);c.fill();c.stroke()}}
+
+var KEY='poprace_v1',d=ld(KEY,{opp:2,wins:0,games:0,best:0,snd:true});
+if(!Array.isArray(d.cols))d.cols=[1,2,3];d.cols=d.cols.filter(function(x,i,a){return (x===1||x===2||x===3)&&a.indexOf(x)===i}).sort();if(!d.cols.length)d.cols=[1,2,3];
+var cv=$('cv'),c=cv.getContext('2d'),CS=32,plist=[],pw=[],cur=0,die=0,st='roll',over=false,turns=0,sel=-1,moves=[],timers=[],tries=1,sixes=0,rollUntil=0,shown=1,bumped=false;
+function later(f,ms){var t=setTimeout(f,ms);timers.push(t)}
+function clearT(){timers.forEach(clearTimeout);timers=[]}
+function isHuman(pi){return pi===0}
+function occ(abs){for(var q=0;q<plist.length;q++)for(var k=0;k<4;k++){var pos=pw[q][k];if(pos>=0&&pos<40&&(S0[plist[q]]+pos)%40===abs)return {pi:q,k:k}}return null}
+function legalMoves(pi,v){var out=[],P=pw[pi],col=plist[pi],j;
+ for(j=0;j<4;j++){var pos=P[j];if(pos<0||pos>=44)continue;var np=pos+v;if(np>44)continue;if(np<40){var o=occ((S0[col]+np)%40);if(o&&o.pi===pi&&o.k!==j)continue}else if(np<44){var bad=false;for(var kk=0;kk<4;kk++)if(kk!==j&&P[kk]===np)bad=true;if(bad)continue}out.push({j:j,np:np,kind:'move'})}
+ if(v===6){var yj=P.indexOf(-1);if(yj>=0){var o2=occ(S0[col]);if(!(o2&&o2.pi===pi))out.push({j:yj,np:0,kind:'enter'})}}
+ return out}
+function destXY(pi,m){return pawnXY(plist[pi],m.np,m.j)}
+function applyMove(pi,m){var P=pw[pi],col=plist[pi],note='';if(m.np<40){var o=occ((S0[col]+m.np)%40);if(o&&o.pi!==pi){pw[o.pi][o.k]=-1;note=PNM[plist[o.pi]]+' was bumped back to the yard!';tone(200,0,.15,'sawtooth',.2)}}
+ P[m.j]=m.np;if(m.np===44){note=note||PNM[col]+' pawn is HOME!';tone(900,0,.12,'triangle',.2);tone(1200,.1,.15,'triangle',.2)}else tone(420,0,.06,'triangle',.15);return note}
+function newGame(){clearT();plist=[0].concat(d.cols);pw=plist.map(function(){return [-1,-1,-1,-1]});cur=0;over=false;turns=0;sel=-1;moves=[];die=0;sixes=0;stats();startTurn(true)}
+function startTurn(fresh){if(over)return;if(fresh){sixes=0}st='roll';sel=-1;moves=[];var onB=pw[cur].filter(function(p){return p>=0&&p<44}).length;tries=onB===0?3:1;updUI();msg(isHuman(cur)?(tries===3?'Pop the die! You need a 6 to start (3 tries).':'Your turn! Pop the die.'):PNM[plist[cur]]+' is rolling...');if(!isHuman(cur))later(doRoll,900)}
+function doRoll(){if(over||st!=='roll')return;st='rolling';rollUntil=Date.now()+650;tone(900,0,.05,'square',.12);tone(1300,.06,.05,'square',.12);updUI();later(function(){die=Math.floor(Math.random()*6)+1;shown=die;tone(240,0,.12,'triangle',.25);afterRoll()},700)}
+function afterRoll(){if(die===6)sixes++;
+ if(die===6&&sixes>=3){msg('Three 6s in a row! Turn lost.');st='wait';sixes=0;later(function(){nextPlayer()},1400);return}
+ moves=legalMoves(cur,die);
+ if(!moves.length){tries--;if(tries>0){msg((isHuman(cur)?'You rolled a '+die+'. ':PNM[plist[cur]]+' rolled a '+die+'. ')+'Try again ('+tries+' left).');st='roll';updUI();if(!isHuman(cur))later(doRoll,1100);return}
+  msg((isHuman(cur)?'You rolled a '+die+' and can\'t move.':PNM[plist[cur]]+' rolled a '+die+' and can\'t move.')+' Turn passes.');st='wait';later(function(){nextPlayer()},1300);return}
+ st='choose';updUI();
+ if(isHuman(cur)){if(moves.length===1){msg('You rolled a '+die+'. Only one move, so I\'ll do it.');st='wait';later(function(){doMove(moves[0])},900)}else msg('You rolled a '+die+'! Tap the pawn you want to move.')}
+ else later(cpuPick,1000)}
+function cpuPick(){var best=null,bs=-1e9;moves.forEach(function(m){var pos=pw[cur][m.j],s=Math.random()*4;if(m.kind==='enter')s+=45;else s+=m.np-pos;if(m.np===44)s+=100;else if(m.np>=40)s+=18;
+  if(m.np<40){var o=occ((S0[plist[cur]]+m.np)%40);if(o&&o.pi!==cur)s+=55+pw[o.pi][o.k]}if(pos<40&&m.np>=40)s+=10;if(s>bs){bs=s;best=m}});doMove(best)}
+function doMove(m){if(over)return;var note=applyMove(cur,m);moves=[];sel=-1;st='wait';
+ if(pw[cur].every(function(p){return p===44})){over=true;finish(cur);return}
+ msg(note||(isHuman(cur)?'Nice move!':PNM[plist[cur]]+' moved.'));updUI();later(function(){if(die===6){msg((isHuman(cur)?'You':PNM[plist[cur]])+' rolled a 6, so roll again!');startTurn(false)}else nextPlayer()},note?1300:800)}
+function nextPlayer(){if(over)return;if(isHuman(cur))turns++;cur=(cur+1)%plist.length;startTurn(true)}
+function finish(pi){over=true;st='over';d.games++;var txt;if(isHuman(pi)){d.wins++;if(!d.best||turns<d.best)d.best=turns+1;txt='🎉 You win! All your pawns are HOME!';[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')})}else{txt='😮 '+PNM[plist[pi]]+' wins this time. Try again!';[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)})}sv();msg(txt);stats();updUI()}
+function updUI(){$('roll').disabled=!(st==='roll'&&isHuman(cur)&&!over);$('turnInfo').innerHTML=plist.map(function(col,pi){var home=pw[pi].filter(function(x){return x===44}).length;return '<span class="chip'+(!over&&pi===cur?' act':'')+'" style="border-color:'+PCOL[col]+'"><i style="background:'+PCOL[col]+'"></i>'+(pi===0?'<b>You</b>':PNM[col]+' (CPU)')+' <small>🏠 '+home+'/4</small></span>'}).join('');
+ Array.prototype.forEach.call($('gO').children,function(b){var k=+b.getAttribute('data-v'),on=d.cols.indexOf(k)>-1;b.className='sg'+(on?' on':'');b.style.borderColor=PCOL[k];b.style.background=on?PCOL[k]:'transparent';b.style.color=on?'#fff':PCOL[k]});Array.prototype.forEach.call($('gS').children,function(b){b.className='sg'+((b.getAttribute('data-v')==='on')===d.snd?' on':'')})}
+function stats(){$('stats').textContent='Wins: '+d.wins+' of '+d.games+' games\nFewest turns to win: '+(d.best||'-')}
+function pips(n){return {1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]}[n]}
+function drawDie(){var x=5.5*CS,y=5.5*CS,s=CS*1.4,rolling=st==='rolling'&&Date.now()<rollUntil,face=rolling?(Math.floor(Date.now()/70)%6)+1:(die||1),jx=rolling?(Math.random()-.5)*6:0,jy=rolling?(Math.random()-.5)*6:0;
+ var g=c.createRadialGradient(x-s*.2,y-s*.3,s*.1,x,y,s*1.05);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(160,210,255,.55)');c.fillStyle=g;c.beginPath();c.arc(x,y,s*.95,0,7);c.fill();c.strokeStyle='rgba(60,110,170,.7)';c.lineWidth=3;c.stroke();
+ c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(x+s*.05,y+s*.62,s*.5,s*.14,0,0,7);c.fill();c.save();c.translate(x+jx,y+jy-(rolling?Math.abs(Math.sin(Date.now()/90))*10:0));if(rolling)c.rotate(Math.sin(Date.now()/60)*.35);var dg=c.createLinearGradient(-s*.5,-s*.5,s*.5,s*.5);dg.addColorStop(0,'#ffffff');dg.addColorStop(1,'#dfe6ee');c.fillStyle=dg;c.strokeStyle='#455a64';c.lineWidth=3;rrect(c,-s*.5,-s*.5,s,s,s*.16);c.fill();c.stroke();c.fillStyle='#212121';pips(face).forEach(function(p){c.beginPath();c.arc(p[0]*s*.25,p[1]*s*.25,s*.085,0,7);c.fill()});c.restore()}
+function labelsNow(){var L=['','','',''];plist.forEach(function(col,pi){L[col]=pi===0?'YOU':'CPU'});return L}
+function draw(){requestAnimationFrame(draw);c.clearRect(0,0,352,352);drawBase(c,CS,labelsNow());drawDie();
+ var movable={};if(st==='choose'&&isHuman(cur))moves.forEach(function(m){movable[m.j]=1});
+ plist.forEach(function(col,pi){pw[pi].forEach(function(pos,j){var xy=pawnXY(col,pos,j),isSel=pi===cur&&sel===j;drawPawn(c,CS,xy[0],xy[1],col,isSel,pi===cur&&movable[j]&&isHuman(cur))})});
+ if(st==='choose'&&isHuman(cur)&&sel>-1){moves.forEach(function(m){if(m.j!==sel)return;var xy=destXY(cur,m);c.strokeStyle='#212121';c.lineWidth=3;c.setLineDash([5,4]);c.beginPath();c.arc(xy[0]*CS,xy[1]*CS,CS*.46+2*Math.sin(Date.now()/150),0,7);c.stroke();c.setLineDash([])})}}
+cv.addEventListener('pointerdown',function(e){e.preventDefault();if(st!=='choose'||!isHuman(cur)||over)return;var r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*352/r.width/CS,y=(e.clientY-r.top)*352/r.height/CS;
+ if(sel>-1){for(var i=0;i<moves.length;i++){var m=moves[i];if(m.j!==sel)continue;var xy=destXY(cur,m);if(Math.hypot(xy[0]-x,xy[1]-y)<.6){doMove(m);return}}}
+ for(var j=0;j<4;j++){var xy2=pawnXY(plist[cur],pw[cur][j],j);if(Math.hypot(xy2[0]-x,xy2[1]-y)<.55){var mm=moves.filter(function(m){return m.j===j});if(mm.length===1){doMove(mm[0])}else if(mm.length>1){sel=j;msg('Tap where you want it to go.')}else msg('That pawn can\'t move with a '+die+'.');return}}});
+$('roll').onclick=doRoll;$('again').onclick=newGame;
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();if(o[2]===false)updUI();else newGame()};$(id).appendChild(b)})}
+[1,2,3].forEach(function(k){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',k);b.textContent=PNM[k];b.onclick=function(){var i=d.cols.indexOf(k);if(i>-1){if(d.cols.length===1){msg('You need at least one opponent.');return}d.cols.splice(i,1)}else{d.cols.push(k);d.cols.sort()}sv();newGame()};$('gO').appendChild(b)});
+opt('gS',[['on','On',false],['off','Off',false]],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){if(confirm('Reset your saved records?')){d.wins=0;d.games=0;d.best=0;sv();stats();msg('Records reset.')}};
+newGame();requestAnimationFrame(draw);
+
+</script></body></html>
