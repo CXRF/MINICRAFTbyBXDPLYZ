@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Train Dominoes</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#14261a;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#ffd54f;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #ffd54f;background:transparent;color:#ffd54f;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#ffd54f;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#trains{width:min(96vw,460px);display:flex;flex-direction:column;gap:5px;margin:6px 0;--u:30px}
+.tr{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:2px solid transparent;border-radius:10px;padding:4px 6px;min-height:44px}
+.tr.act{border-color:#ffb74d}.tr.can{border-color:#66bb6a;background:rgba(102,187,106,.18);cursor:pointer}
+.tr .lab{flex:none;width:78px;font-size:12px;line-height:1.2;color:#cfd8dc}.tr .lab b{color:#fff;display:block;font-size:13px}
+.tr .strip{display:flex;gap:2px;overflow-x:auto;flex:1;align-items:center;min-height:36px;scrollbar-width:thin;padding:4px 2px}
+.tr .endv{flex:none;background:#ffd54f;color:#10202a;font-weight:bold;border-radius:99px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.engine{flex:none}
+.dom{display:inline-flex;position:relative;background:linear-gradient(145deg,#fffef8,#efe6cf);border:1.5px solid #6b5a3c;border-radius:6px;box-shadow:0 2px 0 #b9a77e,0 3px 5px rgba(0,0,0,.4);flex:none}
+.dom.h{flex-direction:row;width:calc(var(--u)*2);height:var(--u)}.dom.v{flex-direction:column;width:var(--u);height:calc(var(--u)*2)}
+.half{width:var(--u);height:var(--u);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:calc(var(--u)*.15);box-sizing:border-box}
+.dom .sep{background:#b5a47c;flex:none}.dom.h .sep{width:2px;height:70%;align-self:center}.dom.v .sep{height:2px;width:70%;align-self:center}
+.pip{display:flex;align-items:center;justify-content:center}.pip i{display:block;width:84%;height:84%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#555,#111 70%)}
+.dom.back{background:repeating-linear-gradient(45deg,#1e5aa8 0 4px,#143f7d 4px 8px)}.dom.back .half,.dom.back .sep{visibility:hidden}
+#hand{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:min(96vw,460px);margin:6px 0;min-height:80px;--u:33px}
+#hand .dom{cursor:pointer;transition:transform .1s}#hand .dom.ok{box-shadow:0 0 0 3px #ffd54f,0 3px 0 #b9a77e}#hand .dom.no{opacity:.45}#hand .dom.sel{transform:translateY(-8px);box-shadow:0 0 0 3px #66bb6a}
+#hand .dom.hint{animation:hn2 .6s 4;outline:3px solid #29b6f6}@keyframes hn2{50%{transform:translateY(-10px)}}
+.dom.new{animation:newd .5s ease-out}@keyframes newd{0%{transform:scale(1.5);box-shadow:0 0 0 6px rgba(255,213,79,.9)}100%{transform:scale(1)}}
+#handwrap{position:relative;width:min(96vw,460px)}#cover{display:none;position:absolute;inset:0;background:rgba(20,38,26,.97);border-radius:12px;align-items:center;justify-content:center;z-index:3}
+.pbar{display:flex;align-items:center;gap:8px;width:min(96vw,460px);padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);margin:3px 0;min-height:36px;box-sizing:border-box;border:2px solid transparent;font-size:15px}.pbar.act{border-color:#ffb74d;background:rgba(255,183,77,.15)}
+.you{background:#ffb74d;color:#10202a;font-size:11px;font-weight:bold;padding:2px 7px;border-radius:99px}
+.chip2{background:rgba(255,255,255,.1);padding:4px 12px;border-radius:99px}#info{font-size:14px;color:#cfd8dc;min-height:20px;text-align:center}
+#dlg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200}.dbox{background:#1f2a3a;color:#fff;border-radius:16px;padding:22px 20px;max-width:310px;text-align:center;font-size:19px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)}.dr{display:flex;gap:10px;justify-content:center;margin-top:16px}
+</style></head><body>
+<h1>🚂 Train Dominoes</h1>
+<div class="row" style="gap:6px;flex-wrap:wrap;font-size:15px" id="scores"></div>
+<div id="info"></div>
+<div id="trains"></div>
+<div id="msg">Your turn.</div>
+<div class="pbar you2" id="meBar"><span class="you" id="youTag">YOU</span> <span id="meTxt"></span></div>
+<div id="handwrap"><div id="hand"></div><div id="cover"><button class="b main" id="reveal">Tap to show your dominoes</button></div></div>
+<div class="row"><button class="b" id="draw">🂠 Draw</button><button class="b" id="hint">💡 Hint</button><button class="b main" id="again">New Match</button></div>
+<div class="row"><span class="lb">Game</span><span><button class="sg" id="toClassic">Classic</button><button class="sg on">🚂 Train</button></span></div>
+<div class="row"><span class="lb">Play</span><span id="gM"></span></div>
+<div class="row" id="rn"><span class="lb">Computers</span><span id="gN"></span></div>
+<div class="row" id="rl"><span class="lb">Level</span><span id="gL"></span></div>
+<div class="row"><span class="lb">Rounds</span><span id="gR"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Each round starts with a center double (the engine): 9|9 in round 1, then 8|8, and so on. Everyone builds a train of dominoes that starts from the engine's number.</li>
+<li>Every player has their own train. There is also a shared Mexican train that anyone can use.</li>
+<li>On your turn, tap a domino from your hand, then tap where to play it. It must match the number at the end of that train. You can play on your own train, the Mexican train, or another player's train that has the 🚩 flag.</li>
+<li>If you play a double, you play again.</li>
+<li>Can't play? Draw one domino. If it fits, play it. If not, you pass and your train gets a 🚩 flag, so anyone can add to it. The flag goes away when you play on your own train.</li>
+<li>The first player to use all their dominoes ends the round. Everyone else scores the dots left in their hand. After the last round, the lowest total score wins!</li>
+<li>2 Players: pass the device back and forth. The game hides your dominoes between turns. Hint glows a good move.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+
+function ask2(text,yes,no){var o=document.createElement('div');o.id='dlg';o.innerHTML='<div class="dbox"><div class="dt"></div><div class="dr"><button class="b main" id="dy">Yes</button><button class="b" id="dn">No</button></div></div>';o.querySelector('.dt').textContent=text;document.body.appendChild(o);function close(){if(o.parentNode)o.parentNode.removeChild(o)}o.querySelector('#dy').onclick=function(){close();yes()};o.querySelector('#dn').onclick=function(){close();if(no)no()}}
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+var KEY='traindominoes_v1',d=ld(KEY,{mode:'cpu',cpus:2,level:'normal',rounds:3,mw:0,ml:0,snd:true});
+if(['cpu','hot'].indexOf(d.mode)<0)d.mode='cpu';if([1,2,3].indexOf(d.cpus)<0)d.cpus=2;if(['easy','normal','hard'].indexOf(d.level)<0)d.level='normal';if([3,5,10].indexOf(d.rounds)<0)d.rounds=3;
+var NP=3,names=[],isCpu=[],hands=[],pile=[],trains=[],marker=[],turn=0,over=false,roundOver=false,total=[],roundNo=1,engine=9,starter=0,extra=false,drew=false,selT=null,hidden=false,hintM=null,newTr=-1,newIdx=-1,timers=[],passRun=0,matchOver=false;
+function later(f,ms){var t=setTimeout(f,ms);timers.push(t)}function clearT(){timers.forEach(clearTimeout);timers=[]}
+function allTiles(){var a=[];for(var i=0;i<=9;i++)for(var j=i;j<=9;j++)a.push({a:i,b:j});return a}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pips(h){return h.reduce(function(s,t){return s+t.a+t.b},0)}
+function setup(){NP=d.mode==='hot'?2:d.cpus+1;names=[];isCpu=[];if(d.mode==='hot'){names=['Player 1','Player 2'];isCpu=[false,false]}else{names=['You'];isCpu=[false];for(var i=1;i<NP;i++){names.push('Computer '+i);isCpu.push(true)}}total=names.map(function(){return 0});roundNo=1;matchOver=false;starter=0}
+function trainOk(ti,who){return ti===who||ti===NP||(marker[ti]===true)}
+function tileFits(t,ti){var e=trains[ti].end;return t.a===e||t.b===e}
+function options(who){var o=[];hands[who].forEach(function(t){for(var ti=0;ti<=NP;ti++){if(trainOk(ti,who)&&tileFits(t,ti))o.push({t:t,ti:ti})}});return o}
+function startRound(){clearT();engine=10-roundNo;var all=shuffle(allTiles().filter(function(t){return !(t.a===engine&&t.b===engine)})),hs=NP===2?12:NP===3?10:8;hands=[];for(var p=0;p<NP;p++)hands.push(all.slice(p*hs,p*hs+hs));pile=all.slice(NP*hs);
+ trains=[];for(var i=0;i<=NP;i++)trains.push({tiles:[],end:engine});marker=names.map(function(){return false});roundOver=false;extra=false;drew=false;selT=null;hintM=null;newTr=-1;passRun=0;turn=starter;hidden=d.mode==='hot';$('reveal').textContent='Tap to show '+(d.mode==='hot'?names[turn]+'\'s':'your')+' dominoes';render();announce()}
+function announce(){if(roundOver||matchOver)return;extra=false;drew=false;if(isCpu[turn]){msg(names[turn]+' is thinking...');later(cpuTurn,900)}else if(hidden){msg(names[turn]+', it\'s your turn! Tap to show your dominoes.')}else beginHuman()}
+function beginHuman(){var o=options(turn);msg(o.length?names[turn]+(d.mode==='hot'?', your turn.':': Your turn.')+' Tap a domino, then tap a train.':(pile.length?'No domino fits. Tap Draw.':'No domino fits and the pile is empty. Passing...'));render();if(!o.length&&!pile.length){var w=turn;later(function(){if(turn===w&&!roundOver)passTurn(w)},1100)}}
+function placeTile(who,t,ti){var tr=trains[ti],nt;if(t.a===tr.end)nt={a:t.a,b:t.b};else nt={a:t.b,b:t.a};tr.tiles.push(nt);tr.end=nt.b;var h=hands[who];h.splice(h.indexOf(t),1);newTr=ti;newIdx=tr.tiles.length-1;if(ti===who)marker[who]=false;passRun=0;tone(300+Math.random()*60,0,.07,'square',.12);tone(200,.05,.05,'square',.1)}
+function afterMove(who,t){selT=null;hintM=null;if(hands[who].length===0){endRound(who);return}
+ if(t.a===t.b){extra=true;drew=false;if(isCpu[who]){msg(names[who]+' played a double and goes again!');render();later(cpuTurn,900)}else{var o=options(who);msg('Double! Play again.'+(o.length?'':' No match: draw a domino.'));render();if(!o.length&&!pile.length)passTurn(who,true)}return}
+ nextPlayer(who)}
+function nextPlayer(who){selT=null;hintM=null;extra=false;drew=false;turn=(who+1)%NP;hidden=d.mode==='hot';if(d.mode==='hot')$('reveal').textContent='Tap to show '+names[turn]+'\'s dominoes';render();announce()}
+function passTurn(who,fromExtra){marker[who]=true;passRun++;msg(names[who]+' passes and puts a 🚩 on their train.');tone(200,0,.15,'sawtooth',.1);render();
+ if(passRun>=NP&&!pile.length){later(function(){endRound(-1)},900);return}later(function(){nextPlayer(who)},1100)}
+function cpuChoose(p,level){var o=options(p);if(!o.length)return null;if(level==='easy')return o[Math.floor(Math.random()*o.length)];var best=-1e9,res=null;
+ o.forEach(function(m){var sc=m.t.a+m.t.b;if(m.t.a===m.t.b)sc+=6;if(m.ti===p)sc+=7;else if(m.ti===NP)sc+=2;else sc-=2;
+  var newEnd=m.t.a===trains[m.ti].end?m.t.b:m.t.a;var rem=hands[p].filter(function(q){return q!==m.t});var have=rem.filter(function(q){return q.a===newEnd||q.b===newEnd}).length;sc+=have*2;
+  if(level==='hard'){if(m.ti!==p&&m.ti!==NP&&m.ti<NP)sc+=1;if(hands[p].length<=3)sc+=m.t.a+m.t.b;if(m.ti===p&&marker[p])sc+=6}
+  sc+=Math.random();if(sc>best){best=sc;res=m}});return res}
+function cpuTurn(){if(roundOver||matchOver||!isCpu[turn])return;var p=turn,mv=cpuChoose(p,d.level);
+ if(!mv){if(!drew&&pile.length){hands[p].push(pile.pop());drew=true;tone(260,0,.06,'sine',.1);msg(names[p]+' draws a domino...');render();later(cpuTurn,800);return}passTurn(p);return}
+ placeTile(p,mv.t,mv.ti);msg(names[p]+' played '+mv.t.a+'|'+mv.t.b+' on '+trName(mv.ti)+'.');render();later(function(){afterMove(p,mv.t)},500)}
+function trName(ti){return ti===NP?'the Mexican train':ti===turn?'their own train':names[ti]+'\'s train'}
+function humanPlay(t,ti){if(isCpu[turn]||roundOver||hidden||matchOver)return;if(!trainOk(ti,turn)||!tileFits(t,ti)){msg('That domino doesn\'t fit there.');return}var who=turn;placeTile(who,t,ti);msg('');render();afterMove(who,t)}
+function onTile(t){if(isCpu[turn]||roundOver||hidden||matchOver)return;var o=options(turn).filter(function(m){return m.t===t});if(!o.length){msg('That domino doesn\'t fit any train you can play on.');selT=null;render();return}
+ if(o.length===1){humanPlay(t,o[0].ti);return}selT=t;msg('Tap the train where you want to play '+t.a+'|'+t.b+'.');render()}
+function onTrain(ti){if(selT)humanPlay(selT,ti)}
+function doDraw(){if(isCpu[turn]||roundOver||hidden||matchOver)return;if(options(turn).length){msg('You have a domino that fits. Play one!');return}if(drew&&!extra){}if(!pile.length){passTurn(turn);return}
+ if(drew){msg('You already drew.');return}hands[turn].push(pile.pop());drew=true;tone(260,0,.06,'sine',.1);var o=options(turn);if(o.length){msg('You drew a domino that fits! Play it.');render()}else{msg('Still no match. You pass and your train gets a 🚩.');render();var w=turn;later(function(){passTurn(w)},1000)}}
+function endRound(winner){roundOver=true;hidden=false;var sc=hands.map(function(h,i){return i===winner?0:pips(h)});sc.forEach(function(s,i){total[i]+=s});if(winner>=0)starter=winner;
+ var txt=winner>=0?names[winner]+' used all dominoes!':'Nobody can move. Round over!';txt+=' Round scores: '+names.map(function(n,i){return n+' +'+sc[i]}).join(', ')+'.';
+ if(roundNo>=d.rounds){matchOver=true;var lo=Math.min.apply(null,total),wi=total.indexOf(lo);if(d.mode==='cpu'){if(wi===0){d.mw++;txt+=' 🎉 You win the match with '+lo+' points!';[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')})}else{d.ml++;txt+=' '+names[wi]+' wins the match with '+lo+' points.';[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)})}}else txt+=' 🎉 '+names[wi]+' wins the match!'}else txt+=' Tap Next Round.';
+ sv();msg(txt);stats();render()}
+function pipHTML(n){var P={0:[],1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8],7:[0,2,3,4,5,6,8],8:[0,1,2,3,5,6,7,8],9:[0,1,2,3,4,5,6,7,8]}[n],h='';for(var i=0;i<9;i++)h+='<div class="pip">'+(P.indexOf(i)>-1?'<i></i>':'')+'</div>';return '<div class="half">'+h+'</div>'}
+function domHTML(t,orient,cls){return '<div class="dom '+orient+(cls?' '+cls:'')+'">'+pipHTML(t.a)+'<div class="sep"></div>'+pipHTML(t.b)+'</div>'}
+function bestHint(){return cpuChoose(turn,'hard')}
+function render(){var TR=$('trains'),h='';var meP=d.mode==='hot'?turn:0;
+ for(var ti=0;ti<=NP;ti++){var tr=trains[ti],can=selT&&!isCpu[turn]&&trainOk(ti,turn)&&tileFits(selT,ti),lab;
+  if(ti===NP)lab='<b>🚃 Mexican</b>shared train';else{lab='<b>'+(ti===0&&d.mode==='cpu'?'You':names[ti])+'</b>'+(marker[ti]?'🚩 open':'own train')}
+  h+='<div class="tr'+(!roundOver&&!matchOver&&ti===turn?' act':'')+(can?' can':'')+'" data-t="'+ti+'"><div class="lab">'+lab+'</div><div class="engine">'+domHTML({a:engine,b:engine},'h','')+'</div><div class="strip">'+tr.tiles.map(function(t,i){return domHTML(t,'h',(ti===newTr&&i===newIdx)?'new':'')}).join('')+'</div><div class="endv">'+tr.end+'</div></div>'}
+ TR.innerHTML=h;Array.prototype.forEach.call(TR.children,function(e){var ti=+e.getAttribute('data-t');e.onclick=function(){onTrain(ti)};var st=e.querySelector('.strip');if(st)st.scrollLeft=99999});
+ var oth='';
+ $('info').textContent='Round '+roundNo+' of '+d.rounds+' · Engine '+engine+'|'+engine+' · Pile: '+pile.length+(NP>1?' · '+names.map(function(n,i){return (d.mode==='cpu'&&i===0?'You':n)+' '+hands[i].length}).join(', '):'');
+ $('scores').innerHTML=names.map(function(n,i){return '<span class="chip2">'+n+': <b>'+total[i]+'</b></span>'}).join('');
+ $('meBar').className='pbar you2'+(turn===meP&&!roundOver&&!matchOver?' act':'');$('youTag').textContent=d.mode==='hot'?names[meP].toUpperCase():'YOU';$('meTxt').textContent='Your dominoes ('+hands[meP].length+') · lowest score wins';
+ var H=$('hand');H.innerHTML='';var show=!(d.mode==='hot'&&hidden&&!roundOver&&!matchOver),opts=(turn===meP&&!roundOver)?options(meP):[];hands[meP].forEach(function(t){var ok=opts.some(function(m){return m.t===t});var e=document.createElement('div');e.innerHTML=domHTML(t,'v',(ok&&!isCpu[turn]?'ok':'no')+(t===selT?' sel':'')+(hintM&&hintM.t===t?' hint':''));var dd=e.firstChild;dd.onclick=function(){onTile(t)};H.appendChild(dd)});
+ $('cover').style.display=show?'none':'flex';
+ var myTurn=!isCpu[turn]&&!roundOver&&!matchOver&&!hidden;$('draw').disabled=!(myTurn&&!options(turn).length&&pile.length>0&&!drew);$('hint').disabled=!(myTurn&&options(turn).length>0);$('again').textContent=roundOver&&!matchOver?'Next Round':'New Match';
+ [['gM',d.mode],['gN',d.cpus],['gL',d.level],['gR',d.rounds],['gS',d.snd?'on':'off']].forEach(function(p){Array.prototype.forEach.call($(p[0]).children,function(b){b.className='sg'+(b.getAttribute('data-v')===String(p[1])?' on':'')})});$('rn').style.display=$('rl').style.display=d.mode==='cpu'?'':'none'}
+function stats(){$('stats').textContent='Matches vs computers: '+d.mw+' won, '+d.ml+' lost'}
+$('draw').onclick=doDraw;
+$('reveal').onclick=function(){hidden=false;beginHuman()};
+$('hint').onclick=function(){if(isCpu[turn]||roundOver||hidden)return;var m=bestHint();if(m){hintM=m;selT=null;render();msg('💡 Try the glowing domino on '+(m.ti===NP?'the Mexican train':m.ti===turn?'your own train':names[m.ti]+'\'s train')+'.')}};
+$('again').onclick=function(){if(roundOver&&!matchOver){roundNo++;startRound()}else{setup();startRound()}};
+$('toClassic').onclick=function(){location.href='dominoes.html'};
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();if(o[2]===false)render();else{setup();startRound()}};$(id).appendChild(b)})}
+opt('gM',[['cpu','vs Computers'],['hot','2 Players']],function(v){d.mode=v});
+opt('gN',[[1,'1'],[2,'2'],[3,'3']],function(v){d.cpus=v});
+opt('gL',[['easy','Easy'],['normal','Normal'],['hard','Hard']],function(v){d.level=v});
+opt('gR',[[3,'3'],[5,'5'],[10,'10']],function(v){d.rounds=v});
+opt('gS',[['on','On',false],['off','Off',false]],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){ask2('Reset your saved records?',function(){d.mw=d.ml=0;sv();stats();msg('Records reset.')})};
+stats();setup();startRound();
+
+</script></body></html>

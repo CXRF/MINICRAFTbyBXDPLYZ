@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mystery Faces</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#1b2740;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#4fc3f7;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #4fc3f7;background:transparent;color:#4fc3f7;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#4fc3f7;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+#stage{position:relative;width:min(94vw,440px)}#cover2{display:none;position:absolute;inset:0;background:rgba(18,28,50,.98);z-index:5;border-radius:12px;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;min-height:300px}#coverTxt{font-size:20px;line-height:1.4}
+#top{display:flex;gap:10px;align-items:center;width:min(94vw,440px);margin:4px 0}
+#mine{width:84px;flex:none;text-align:center;font-size:12px;background:rgba(255,255,255,.1);border-radius:10px;padding:4px}
+#mine svg{width:100%;height:auto;border-radius:8px;display:block}
+#status{flex:1;min-width:0}#msg{min-height:44px;text-align:left;font-size:16px;margin:0}
+#log{font-size:13px;color:#b0bec5;line-height:1.4;min-height:36px}
+#board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;width:min(94vw,440px);margin:6px 0}
+.cd{position:relative;background:rgba(255,255,255,.1);border-radius:8px;padding:2px;text-align:center;font-size:min(2.6vw,11px);cursor:pointer;min-width:0;border:2px solid transparent;color:#eceff1;font-family:inherit}
+.cd svg{width:100%;height:auto;display:block;border-radius:6px}
+.cd.dn{opacity:.28;filter:grayscale(1)}.cd.dn::after{content:'✕';position:absolute;left:0;right:0;top:12%;font-size:min(9vw,34px);color:#fff;text-shadow:0 0 4px #000}
+.cd.pick{border-color:#ffb74d;animation:pk .6s infinite}@keyframes pk{50%{transform:scale(.95)}}
+#qs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(94vw,440px)}
+.q{padding:7px 10px;font-size:13px;border-radius:99px;border:2px solid #81d4fa;background:transparent;color:#81d4fa;cursor:pointer;font-family:inherit}.q:disabled{opacity:.3}.q.yes{background:#2e7d32;border-color:#2e7d32;color:#fff}.q.no{background:#b71c1c;border-color:#b71c1c;color:#fff}
+.b.on{background:#ffb74d;color:#10202a}
+#banner{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:38px;font-weight:bold;color:#ffd54f;text-shadow:0 3px 0 #b8860b,0 0 18px rgba(0,0,0,.7);pointer-events:none;opacity:0;z-index:30}
+#banner.show{animation:bn 1.5s ease-out}@keyframes bn{0%{transform:scale(.3);opacity:0}20%{transform:scale(1.2);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-20px);opacity:0}}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:29;overflow:hidden}#conf i{position:absolute;top:-12px;width:9px;height:14px;animation:cf 2s linear forwards}@keyframes cf{to{transform:translateY(105vh) rotate(720deg)}}
+.cd{transition:transform .12s}.cd:active{transform:scale(.92)}.cd.pick{box-shadow:0 0 0 2px #ffb74d}
+#cats{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(94vw,460px);margin:2px 0}
+.ct{padding:8px 11px;font-size:13px;border-radius:12px;border:2px solid #ffb74d;background:transparent;color:#ffb74d;cursor:pointer;font-family:inherit}.ct.on{background:#ffb74d;color:#10202a;font-weight:bold}.ct:disabled{opacity:.35}
+#opts{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;width:min(94vw,460px);min-height:44px;margin:4px 0;padding:6px;background:rgba(255,255,255,.07);border-radius:12px;box-sizing:border-box}
+#opts .sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(255,255,255,.6)}
+#board{width:min(96vw,520px)}#board.b10{grid-template-columns:repeat(5,minmax(0,1fr))!important}#board.b24{grid-template-columns:repeat(6,minmax(0,1fr))!important}#board.b50{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:2px}
+#board.b10 .cd{font-size:min(3.4vw,14px)}#board.b50 .cd{font-size:min(1.9vw,8px);padding:1px;border-radius:5px}#board.b50 .cd.dn::after{font-size:min(5vw,22px)}
+#dlg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200}.dbox{background:#1f2a3a;color:#fff;border-radius:16px;padding:22px 20px;max-width:310px;text-align:center;font-size:19px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)}.dr{display:flex;gap:10px;justify-content:center;margin-top:16px}
+#ghost{position:fixed;width:70px;height:70px;pointer-events:none;z-index:150;opacity:.92;border-radius:12px;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.5)}#ghost svg{width:100%;height:100%;display:block}#mine.drop{outline:3px dashed #ffb74d;transform:scale(1.06)}</style></head><body>
+<h1>🕵️ Mystery Faces</h1>
+<div id="banner"></div><div id="conf"></div>
+<div id="stage"><div id="cover2"><div id="coverTxt"></div><button class="b main" id="ready">I'm ready</button></div>
+<div id="top"><div id="mine"></div><div id="status"><div id="msg">Ask a question to find the computer's secret person!</div><div id="log"></div></div></div>
+<div id="board"></div>
+<div class="row"><b>Ask a question: pick a topic, then an answer to check</b></div>
+<div id="cats"></div>
+<div id="opts"></div>
+<div class="row"><button class="b" id="peek">👁 Peek (2)</button><button class="b" id="joker">⭐ Joker (1)</button></div>
+<div class="row"><button class="b" id="guess">🎯 Make a guess</button><button class="b" id="endturn">✔ End turn</button><button class="b main" id="again">New Game</button></div></div>
+<div class="row"><span class="lb">Play</span><span id="gM"></span></div>
+<div class="row" id="rl"><span class="lb">Computer</span><span id="gL"></span></div>
+<div class="row"><span class="lb">Faces</span><span id="gF"></span></div>
+<div class="row"><span class="lb">People on the board</span><span id="gC"></span></div>
+<div class="row" id="rp"><span class="lb">Your secret person</span><span id="gP"></span></div>
+<div class="row"><span class="lb">Auto-flip cards</span><span id="gA"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>You and the computer each have a secret person from the same faces on the board (10, 24 or 50 people, you choose). Yours is shown in the little box at the top.</li>
+<li>Take turns asking yes-or-no questions. Tap a topic like Hair color, Eyes, Hat, Job or Shirt. Then tap the exact answer you want to check, like Red. The answer shows right away.</li>
+<li>Cards that can't be the secret person get flipped down. With Auto-flip on, the game does it for you. With it off, tap a card to flip it yourself.</li>
+<li>When you think you know who it is, tap Make a guess, then tap the card. A right guess wins. A wrong guess loses!</li>
+<li>The computer is trying to find your person at the same time. Be the first to figure it out!</li>
+<li>You ask one question per turn, then the computer takes its turn.</li>
+<li>👁 Peek (2 per game): secretly learns the answer to a random question without using your turn.</li>
+<li>⭐ Joker (1 per game): after you ask a question, use it to ask one more!</li>
+<li>At the start you choose your own secret person: tap a face, or drag it into the box at the top. In 2 Players, each player secretly chooses their own person. In vs Computer you can switch Your secret person to "I choose".</li>
+<li>Look closely! People have different jobs (chef, doctor, firefighter, builder and more), accessories like a rainbow pin or headphones, and different faces, eyes and mouths.</li>
+<li>Win games to rank up from Rookie all the way to Chief!</li>
+<li>2 Players: pass the device back and forth. The game hides the board between turns, so look away when it's the other player's turn!</li>
+<li>Daily: find today's mystery person (the same for everyone) with as few questions as you can. A wrong guess adds 3 to your count, and you keep going. Solve it every day for a streak.</li>
+<li>Faces: pick the Classic, Crew or Squad set. Computer levels: Easy asks random questions, Normal usually asks smart ones, Hard always does.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+
+function ask2(text,yes,no){var o=document.createElement('div');o.id='dlg';o.innerHTML='<div class="dbox"><div class="dt"></div><div class="dr"><button class="b main" id="dy">Yes</button><button class="b" id="dn">No</button></div></div>';o.querySelector('.dt').textContent=text;document.body.appendChild(o);function close(){if(o.parentNode)o.parentNode.removeChild(o)}o.querySelector('#dy').onclick=function(){close();yes()};o.querySelector('#dn').onclick=function(){close();if(no)no()}}
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fmtT(s){s=Math.round(s);var m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2)}
+
+var KEY='mysteryfaces_v3',d=ld(KEY,{pick:false,level:'normal',mode:'cpu',set:'classic',count:24,auto:true,w:0,l:0,tw:[0,0],daily:{date:'',best:0},dstreak:{last:'',n:0},snd:true});
+if(d.pickSet!==2){d.pick=true;d.pickSet=2}if(['easy','normal','hard'].indexOf(d.level)<0)d.level='normal';if(['cpu','two','daily'].indexOf(d.mode)<0)d.mode='cpu';if([10,24,50].indexOf(d.count)<0)d.count=24;
+var HC={black:'#2b2b2b',brown:'#6d4c41',blonde:'#e6c15a',red:'#c0562b',gray:'#9e9e9e',pink:'#e86aa6',blue:'#4a90e2'},HCN=['black','brown','blonde','red','gray','pink','blue'];
+var STY=['bald','short','long','curly','spiky','bob','bun','afro','pigtails','mohawk'],STYQ={bald:'bald',short:'short hair',long:'long hair',curly:'curly hair',spiky:'spiky hair',bob:'a bob cut',bun:'hair in a bun',afro:'an afro',pigtails:'pigtails',mohawk:'a mohawk'};
+var SHAPES=['round','oval','square'],EYS=['dots','big','happy','wink','sleepy'],EYQ={dots:['Has small dot eyes?','dot eyes'],big:['Has big round eyes?','big eyes'],happy:['Has happy closed eyes?','happy eyes ^ ^'],wink:['Is winking?','winking'],sleepy:['Has sleepy eyes?','sleepy eyes']};
+var MOUTHS=['smile','grin','smirk','oh','flat'],MOQ={smile:['Is smiling?','smile'],grin:['Has a big open grin?','big grin'],smirk:['Has a smirk?','smirk'],oh:['Has a surprised mouth?','surprised'],flat:['Has a straight mouth?','straight']};
+var SK=['#f6d3b3','#e8b98d','#c68c5b','#9a6238','#6f4326'],HATN=['red','blue','green','purple','orange'],HATS=['#e53935','#1e88e5','#43a047','#8e24aa','#fb8c00'];
+var SHN=['blue','purple','green','orange','pink','gray','red','yellow','white','black'],SH=['#4fc3f7','#ba68c8','#81c784','#ffb74d','#f06292','#90a4ae','#e53935','#fdd835','#f7f7f7','#2b2b2b'];
+var JOBS=[{k:'chef',n:'a chef',shirt:8,hat:true},{k:'burger',n:'a burger shop worker',shirt:6,hat:true},{k:'doctor',n:'a doctor',shirt:8,hat:false},{k:'fire',n:'a firefighter',shirt:7,hat:true},{k:'builder',n:'a builder',shirt:3,hat:true},{k:'farmer',n:'a farmer',shirt:0,hat:true},{k:'wizard',n:'a wizard',shirt:1,hat:true},{k:'pirate',n:'a pirate',shirt:9,hat:true},{k:'grad',n:'a graduate',shirt:9,hat:true}];
+var ACCS=['pin','bowtie','headphones','flower','scarf'],ACCQ={pin:['Wears a rainbow pin?','🌈 rainbow pin'],bowtie:['Wears a bow tie?','bow tie'],headphones:['Wears headphones?','headphones'],flower:['Has a flower in their hair?','flower'],scarf:['Wears a scarf?','scarf']};
+var BG=['#ffe0b2','#c5e1a5','#b3e5fc','#f8bbd0','#d1c4e9','#fff59d'];
+var SETOFF={classic:1,crew:3000,squad:6000},SETLBL={classic:'Classic',crew:'Crew',squad:'Squad'};
+var NAMESETS={"classic": ["Ava", "Ben", "Cleo", "Dan", "Eli", "Fay", "Gus", "Hana", "Ivan", "June", "Kai", "Luna", "Max", "Nia", "Omar", "Pia", "Quinn", "Rex", "Sam", "Tess", "Uma", "Vic", "Wes", "Zoe", "Abel", "Bree", "Cody", "Dina", "Ezra", "Faye", "Gabe", "Hope", "Ian", "Jade", "Kyle", "Lena", "Milo", "Nell", "Owen", "Page", "Reed", "Sara", "Tony", "Una", "Vera", "Walt", "Xia", "Yves", "Zeke", "Alma"], "crew": ["Aria", "Bo", "Cass", "Dex", "Edie", "Finn", "Gigi", "Hugo", "Iris", "Jax", "Kira", "Leo", "Mila", "Nate", "Opal", "Pax", "Remy", "Skye", "Theo", "Vera", "Wren", "Yara", "Zane", "Ziggy", "Amos", "Bria", "Cruz", "Dani", "Enzo", "Flor", "Gwen", "Hal", "Ines", "Jett", "Kara", "Liam", "Maya", "Nico", "Olga", "Pete", "Rhea", "Seth", "Tara", "Ugo", "Vin", "Wade", "Xan", "Yuri", "Zora", "Ace"], "squad": ["Abby", "Bruno", "Coco", "Dylan", "Ella", "Felix", "Gina", "Hank", "Isla", "Jude", "Kobe", "Lola", "Mason", "Nora", "Otis", "Posy", "Rhett", "Sadie", "Tobi", "Uri", "Vince", "Willa", "Xena", "Yuri2", "Alba", "Boone", "Cyra", "Dean", "Elsa", "Flynn", "Greta", "Hugh", "Ivy", "Jonah", "Kiki", "Lars", "Mina", "Noel", "Oona", "Pru", "Quin", "Rosa", "Stan", "Tilly", "Ulla", "Vlad", "Wynn", "Xavi", "Yael", "Zuri"]};
+
+var CATS=[];function addCat(name,opts){CATS.push({name:name,opts:opts})}
+addCat('💇 Hair color',HCN.map(function(h){return {id:'hc_'+h,t:'Has '+h+' hair?',lab:h,sw:HC[h],f:function(c){return c.hair===h}}}));
+addCat('✂️ Hair style',STY.map(function(s){return {id:'st_'+s,t:s==='bald'?'Is bald?':'Has '+STYQ[s]+'?',lab:STYQ[s],f:function(c){return c.style===s}}}));
+addCat('🙂 Face shape',SHAPES.map(function(s){return {id:'sp_'+s,t:'Has a '+s+' face?',lab:s,f:function(c){return c.shape===s}}}));
+addCat('👀 Eyes',EYS.map(function(e){return {id:'ey_'+e,t:EYQ[e][0],lab:EYQ[e][1],f:function(c){return c.eyes===e}}}));
+addCat('👄 Mouth',MOUTHS.map(function(m){return {id:'mo_'+m,t:MOQ[m][0],lab:MOQ[m][1],f:function(c){return c.mouth===m}}}));
+addCat('🎩 Hat',[{id:'hat',t:'Wears a hat or helmet?',lab:'any hat',f:function(c){return c.hat>=0||(c.job>=0&&JOBS[c.job].hat)}}].concat(HATN.map(function(h,i){return {id:'hat_'+h,t:'Wears a '+h+' hat?',lab:h+' hat',sw:HATS[i],f:function(c){return c.hat===i}}})));
+addCat('👓 Glasses',[{id:'glasses',t:'Wears glasses?',lab:'glasses',f:function(c){return c.glasses}}]);
+addCat('🧔 Facial hair',[{id:'beard',t:'Has a beard?',lab:'beard',f:function(c){return c.beard}},{id:'mustache',t:'Has a mustache?',lab:'mustache',f:function(c){return c.mustache}}]);
+addCat('✨ Face extras',[{id:'freckles',t:'Has freckles?',lab:'freckles',f:function(c){return c.freckles}},{id:'earrings',t:'Wears earrings?',lab:'earrings',f:function(c){return c.earrings}}]);
+addCat('👷 Job',[{id:'uniform',t:'Wears a work uniform or costume?',lab:'any uniform',f:function(c){return c.job>=0}}].concat(JOBS.map(function(j,i){return {id:'job_'+j.k,t:'Is '+j.n+'?',lab:j.n.replace(/^an? /,''),f:function(c){return c.job===i}}})));
+addCat('🎀 Extras',ACCS.map(function(a){return {id:'ac_'+a,t:ACCQ[a][0],lab:ACCQ[a][1],f:function(c){return c.acc===a}}}));
+addCat('👕 Shirt color',SHN.map(function(h,i){return {id:'sh_'+h,t:'Wears a '+h+' shirt or outfit?',lab:h,sw:SH[i],f:function(c){return c.shirt===i}}}));
+var QS=[];CATS.forEach(function(cat){cat.opts.forEach(function(o){QS.push(o)})});
+function mkChars(set,n){var NAMES=NAMESETS[set]||NAMESETS.classic,off=SETOFF[set]||1;for(var seed=off;seed<off+800;seed++){var r=mb(seed*7919),cs=[],sig={},tries=0;
+  while(cs.length<n&&tries<8000){tries++;var job=r()<.42?Math.floor(r()*9):-1,bald=r()<.1,style=bald?'bald':STY[1+Math.floor(r()*9)],hair=bald?'none':HCN[Math.floor(r()*(r()<.2?7:5))];
+   var c={style:style,hair:hair,shape:SHAPES[Math.floor(r()*3)],eyes:EYS[Math.floor(r()*5)],mouth:MOUTHS[Math.floor(r()*(r()<.6?2:5))],look:r()<.5?-1.6:1.6,nose:Math.floor(r()*3),glasses:r()<.25,hat:-1,beard:r()<.15,mustache:r()<.16,freckles:r()<.22,earrings:r()<.2,skin:Math.floor(r()*5),shirt:Math.floor(r()*8),job:job,acc:''};
+   if(job>=0){c.shirt=JOBS[job].shirt;if(r()<.18)c.acc='pin';if(JOBS[job].k==='pirate')c.earrings=true}else{if(r()<.2)c.hat=Math.floor(r()*5);var ac=r();if(ac<.38)c.acc=ACCS[Math.floor(r()*5)]}
+   if(c.beard&&bald)c.hair='brown';
+   var covered=c.hat>=0||(job>=0&&JOBS[job].hat);if(covered&&['bun','spiky','mohawk','afro','pigtails'].indexOf(c.style)>=0)c.style='short';
+   if(c.acc==='headphones'&&covered)c.acc='';if(c.acc==='flower'&&(covered||c.style==='bald'||c.style==='mohawk'))c.acc='';
+   var key=[c.style,c.hair,c.shape,c.eyes,c.mouth,c.glasses,c.hat,c.beard,c.mustache,c.freckles,c.earrings,c.shirt,c.job,c.acc,c.skin].join();if(sig[key])continue;sig[key]=1;c.name=NAMES[cs.length];c.bg=cs.length%6;cs.push(c)}
+  if(cs.length<n)continue;var ok=true;QS.forEach(function(q){var k=cs.filter(q.f).length;if(k>Math.max(2,n*.7))ok=false});if(ok)return cs}return cs}
+
+function face(c,px){var h=HC[c.hair==='none'?'brown':c.hair],sk=SK[c.skin],dk='#2b2b2b',J=c.job>=0?JOBS[c.job].k:'',base=SH[c.shirt],s='<svg viewBox="0 0 100 100" width="'+px+'" height="'+px+'"><rect width="100" height="100" fill="'+BG[c.bg]+'"/>';
+ if(c.style==='long')s+='<path d="M22 50Q18 12 50 12Q82 12 78 50L80 82L64 82L64 54L36 54L36 82L20 82Z" fill="'+h+'"/>';
+ if(c.style==='bob')s+='<path d="M22 54Q18 12 50 12Q82 12 78 54L78 66Q70 70 66 62L34 62Q30 70 22 66Z" fill="'+h+'"/>';
+ if(c.style==='afro')s+='<circle cx="50" cy="34" r="32" fill="'+h+'"/>';
+ if(c.style==='pigtails')s+='<circle cx="19" cy="52" r="9" fill="'+h+'"/><circle cx="81" cy="52" r="9" fill="'+h+'"/>';
+ if(c.style==='bun')s+='<circle cx="50" cy="12" r="10" fill="'+h+'"/>';
+ s+='<path d="M10 100Q14 80 50 78Q86 80 90 100Z" fill="'+base+'"/>';
+ if(J==='chef')s+='<path d="M50 80L50 100" stroke="#ddd" stroke-width="1.5"/><circle cx="43" cy="90" r="1.8" fill="#bbb"/><circle cx="57" cy="90" r="1.8" fill="#bbb"/><path d="M42 78L50 88L58 78Z" fill="#e53935"/>';
+ else if(J==='burger')s+='<path d="M38 78L50 90L62 78L58 77L50 84L42 77Z" fill="#fdd835"/><rect x="62" y="88" width="15" height="8" rx="1.5" fill="#fff"/><rect x="64" y="91" width="11" height="1.8" fill="#999"/><circle cx="66" cy="89.8" r=".9" fill="#e53935"/>';
+ else if(J==='doctor')s+='<path d="M38 78L46 100L54 100L62 78L50 86Z" fill="#8ad0d6"/><path d="M38 80Q36 94 50 96Q64 94 62 80" stroke="#666" stroke-width="2" fill="none"/><circle cx="50" cy="96" r="2.6" fill="#aaa"/>';
+ else if(J==='fire')s+='<rect x="14" y="90" width="72" height="3" fill="#e0e0e0"/><rect x="12" y="96" width="76" height="3" fill="#e0e0e0"/><path d="M50 80L50 100" stroke="#b8860b" stroke-width="1.5"/>';
+ else if(J==='builder')s+='<path d="M10 100Q14 80 38 79L40 100Z" fill="#78909c"/><path d="M90 100Q86 80 62 79L60 100Z" fill="#78909c"/><path d="M26 82L36 80L38 100L16 100Z" fill="#ff9800"/><path d="M74 82L64 80L62 100L84 100Z" fill="#ff9800"/><rect x="22" y="90" width="15" height="2.5" fill="#fff59d"/><rect x="63" y="90" width="15" height="2.5" fill="#fff59d"/>';
+ else if(J==='farmer')s+='<path d="M36 79L40 79L42 100L34 100Z" fill="#2f5aa0"/><path d="M60 79L64 79L66 100L58 100Z" fill="#2f5aa0"/><rect x="38" y="90" width="24" height="10" fill="#2f5aa0"/><circle cx="39" cy="86" r="1.6" fill="#ffd54f"/><circle cx="61" cy="86" r="1.6" fill="#ffd54f"/>';
+ else if(J==='wizard')s+='<circle cx="30" cy="90" r="2" fill="#ffd54f"/><circle cx="70" cy="94" r="2" fill="#ffd54f"/><circle cx="50" cy="96" r="1.6" fill="#ffd54f"/><circle cx="22" cy="97" r="1.5" fill="#ffd54f"/>';
+ else if(J==='pirate')s+='<rect x="12" y="84" width="76" height="3.5" fill="#fff"/><rect x="12" y="92" width="76" height="3.5" fill="#fff"/>';
+ else if(J==='grad')s+='<path d="M42 78L50 100L58 78Z" fill="#f7f7f7"/><path d="M42 78L44 100M58 78L56 100" stroke="#ffd54f" stroke-width="2.5"/>';
+ if(c.acc==='pin'){s+='<circle cx="33" cy="91" r="6.5" fill="#fff"/><path d="M28 91a5 5 0 0 1 10 0" stroke="#e53935" stroke-width="1.5" fill="none"/><path d="M29.2 91a3.8 3.8 0 0 1 7.6 0" stroke="#fdd835" stroke-width="1.5" fill="none"/><path d="M30.5 91a2.5 2.5 0 0 1 5 0" stroke="#43a047" stroke-width="1.5" fill="none"/><path d="M31.6 91a1.4 1.4 0 0 1 2.8 0" stroke="#1e88e5" stroke-width="1.5" fill="none"/>'}
+ s+='<rect x="43" y="64" width="14" height="16" rx="6" fill="'+sk+'"/>';
+ if(c.acc==='scarf')s+='<path d="M37 75Q50 85 63 75L65 82Q50 92 35 82Z" fill="#ef5350"/><path d="M37 78Q50 88 63 78" stroke="#fff" stroke-width="1.5" fill="none"/><path d="M56 84L64 98L55 98Z" fill="#ef5350"/>';
+ if(c.acc==='bowtie')s+='<path d="M50 80L40 74L40 86Z" fill="#ab47bc"/><path d="M50 80L60 74L60 86Z" fill="#ab47bc"/><circle cx="50" cy="80" r="2.6" fill="#7b1fa2"/>';
+ s+='<circle cx="25" cy="49" r="5" fill="'+sk+'"/><circle cx="75" cy="49" r="5" fill="'+sk+'"/>';
+ if(c.earrings)s+='<circle cx="24.5" cy="58" r="2.4" fill="#ffca28"/><circle cx="75.5" cy="58" r="2.4" fill="#ffca28"/>';
+ if(J==='pirate')s+='<circle cx="24.5" cy="58" r="3.2" fill="none" stroke="#ffca28" stroke-width="1.4"/>';
+ if(c.shape==='round')s+='<ellipse cx="50" cy="47" rx="26" ry="26" fill="'+sk+'"/>';else if(c.shape==='oval')s+='<ellipse cx="50" cy="47" rx="23" ry="28" fill="'+sk+'"/>';else s+='<rect x="24" y="21" width="52" height="54" rx="17" fill="'+sk+'"/>';
+ if(c.beard)s+='<path d="M27 54Q29 80 50 80Q71 80 73 54Q68 74 50 74Q32 74 27 54Z" fill="'+h+'"/>';
+ var cap='<path d="M25 46Q21 14 50 14Q79 14 75 46Q70 28 50 28Q30 28 25 46Z" fill="'+h+'"/>';
+ if(c.style==='short'||c.style==='bun'||c.style==='long'||c.style==='bob'||c.style==='afro'||c.style==='pigtails')s+=cap;
+ else if(c.style==='curly'){[[29,32],[39,22],[50,18],[61,22],[71,32],[25,44],[75,44]].forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="'+h+'"/>'})}
+ else if(c.style==='spiky')s+='<path d="M25 44L26 20L34 31L40 9L48 27L54 7L60 27L68 12L72 31L78 22L75 44Q70 28 50 28Q30 28 25 44Z" fill="'+h+'"/>';
+ else if(c.style==='mohawk')s+='<path d="M41 28Q42 6 50 3Q58 6 59 28Q50 22 41 28Z" fill="'+h+'"/>';
+ if(c.style==='pigtails')s+='<rect x="22" y="44" width="5" height="4" fill="#ef5350"/><rect x="73" y="44" width="5" height="4" fill="#ef5350"/>';
+ var ly=45;
+ if(c.eyes==='dots')s+='<ellipse cx="40" cy="'+ly+'" rx="2.8" ry="3.6" fill="'+dk+'"/><ellipse cx="60" cy="'+ly+'" rx="2.8" ry="3.6" fill="'+dk+'"/><circle cx="41" cy="43.8" r=".9" fill="#fff"/><circle cx="61" cy="43.8" r=".9" fill="#fff"/>';
+ else if(c.eyes==='big')s+='<circle cx="40" cy="'+ly+'" r="5" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width=".8"/><circle cx="60" cy="'+ly+'" r="5" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width=".8"/><circle cx="'+(40+c.look*.9)+'" cy="46" r="2.5" fill="'+dk+'"/><circle cx="'+(60+c.look*.9)+'" cy="46" r="2.5" fill="'+dk+'"/>';
+ else if(c.eyes==='happy')s+='<path d="M35.5 46Q40 40.5 44.5 46M55.5 46Q60 40.5 64.5 46" stroke="'+dk+'" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+ else if(c.eyes==='wink')s+='<ellipse cx="40" cy="'+ly+'" rx="2.8" ry="3.6" fill="'+dk+'"/><circle cx="41" cy="43.8" r=".9" fill="#fff"/><path d="M55.5 46Q60 40.5 64.5 46" stroke="'+dk+'" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+ else s+='<path d="M35.5 45Q40 48.5 44.5 45M55.5 45Q60 48.5 64.5 45" stroke="'+dk+'" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+ s+='<path d="M34 37Q40 35 46 37M54 37Q60 35 66 37" stroke="'+h+'" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+ if(c.glasses)s+='<circle cx="40" cy="45" r="8.6" fill="none" stroke="#444" stroke-width="1.8"/><circle cx="60" cy="45" r="8.6" fill="none" stroke="#444" stroke-width="1.8"/><path d="M48.6 45H51.4M31.4 44L26 43M68.6 44L74 43" stroke="#444" stroke-width="1.8" fill="none"/>';
+ if(c.nose===0)s+='<path d="M48.5 55.5Q50 57.5 51.5 55.5" stroke="rgba(120,70,40,.55)" stroke-width="1.5" stroke-linecap="round" fill="none"/>';else if(c.nose===1)s+='<circle cx="50" cy="55.5" r="2" fill="rgba(150,90,60,.4)"/>';else s+='<path d="M50 50L48 56L51.5 56" stroke="rgba(120,70,40,.5)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+ s+='<circle cx="32" cy="56" r="4" fill="rgba(255,130,130,.25)"/><circle cx="68" cy="56" r="4" fill="rgba(255,130,130,.25)"/>';
+ if(c.freckles)s+='<g fill="rgba(140,80,40,.5)"><circle cx="33" cy="53" r="1"/><circle cx="37" cy="55" r="1"/><circle cx="31" cy="57" r="1"/><circle cx="67" cy="53" r="1"/><circle cx="63" cy="55" r="1"/><circle cx="69" cy="57" r="1"/></g>';
+ if(c.mustache)s+='<path d="M39 60Q44 57 50 60Q56 57 61 60Q56 63 50 61.5Q44 63 39 60Z" fill="'+h+'"/>';
+ var mc=c.beard?'#ffc4c4':'#c0504d',mf=c.beard?'stroke="#ffc4c4" stroke-width=".9"':'';
+ if(c.mouth==='smile')s+='<path d="M42 64.5Q50 71.5 58 64.5" stroke="'+mc+'" stroke-width="2.8" stroke-linecap="round" fill="none"/>';
+ else if(c.mouth==='grin')s+='<path d="M41 63.5Q50 62.5 59 63.5Q57 73 50 73Q43 73 41 63.5Z" fill="#8a2f3a" '+mf+'/><ellipse cx="50" cy="71" rx="3.6" ry="1.8" fill="#e57373"/>';
+ else if(c.mouth==='smirk')s+='<path d="M43 67Q49 69 57 63.5" stroke="'+mc+'" stroke-width="2.6" stroke-linecap="round" fill="none"/>';
+ else if(c.mouth==='oh')s+='<ellipse cx="50" cy="67.5" rx="3" ry="3.8" fill="#8a2f3a" '+mf+'/>';
+ else s+='<path d="M44 67.5H56" stroke="'+mc+'" stroke-width="2.6" stroke-linecap="round"/>';
+ if(c.acc==='headphones')s+='<path d="M24 50Q22 10 50 10Q78 10 76 50" stroke="#37474f" stroke-width="3.5" fill="none"/><rect x="18" y="44" width="9" height="16" rx="4" fill="#ef5350"/><rect x="73" y="44" width="9" height="16" rx="4" fill="#ef5350"/>';
+ if(c.acc==='flower'){s+='<g transform="translate(68 22)"><circle cx="0" cy="-5" r="3.6" fill="#f8bbd0"/><circle cx="5" cy="-1.5" r="3.6" fill="#f8bbd0"/><circle cx="3" cy="4" r="3.6" fill="#f8bbd0"/><circle cx="-3" cy="4" r="3.6" fill="#f8bbd0"/><circle cx="-5" cy="-1.5" r="3.6" fill="#f8bbd0"/><circle cx="0" cy="0" r="2.6" fill="#fdd835"/></g>'}
+ if(c.hat>=0){var hc=HATS[c.hat];s+='<path d="M27 32Q50 0 73 32Z" fill="'+hc+'"/><rect x="20" y="30" width="60" height="8" rx="4" fill="'+hc+'"/><rect x="20" y="30" width="60" height="3" rx="1.5" fill="rgba(255,255,255,.25)"/>'}
+ if(J==='chef')s+='<circle cx="34" cy="18" r="9" fill="#fff" stroke="#ddd"/><circle cx="50" cy="12" r="11" fill="#fff" stroke="#ddd"/><circle cx="66" cy="18" r="9" fill="#fff" stroke="#ddd"/><rect x="29" y="20" width="42" height="12" rx="2" fill="#fff" stroke="#ddd"/>';
+ else if(J==='burger')s+='<path d="M26 31Q50 5 74 31Z" fill="#d32f2f"/><rect x="26" y="27" width="48" height="4" fill="#fdd835"/><path d="M26 32Q50 38 74 32L74 35Q50 41 26 35Z" fill="#a82020"/>';
+ else if(J==='fire')s+='<path d="M26 32Q50 -2 74 32Z" fill="#d32f2f"/><rect x="21" y="30" width="58" height="7" rx="3" fill="#b71c1c"/><circle cx="50" cy="19" r="4.5" fill="#fdd835"/>';
+ else if(J==='builder')s+='<path d="M27 32Q50 2 73 32Z" fill="#fdd835"/><rect x="21" y="30" width="58" height="7" rx="3" fill="#f9a825"/><rect x="46" y="9" width="8" height="21" fill="#f9a825"/>';
+ else if(J==='farmer')s+='<ellipse cx="50" cy="31" rx="35" ry="6.5" fill="#e0c070"/><path d="M33 31Q50 4 67 31Z" fill="#e8cc82"/><rect x="33" y="26" width="34" height="4.5" fill="#c0392b"/>';
+ else if(J==='wizard')s+='<path d="M28 32L50 1L72 32Z" fill="#6a3fa0"/><ellipse cx="50" cy="32" rx="31" ry="5.5" fill="#583087"/><circle cx="46" cy="20" r="2" fill="#ffd54f"/><circle cx="55" cy="26" r="1.6" fill="#ffd54f"/>';
+ else if(J==='pirate')s+='<path d="M25 34Q50 6 75 34Q50 26 25 34Z" fill="#d32f2f"/><circle cx="40" cy="24" r="1.6" fill="#fff"/><circle cx="52" cy="19" r="1.6" fill="#fff"/><circle cx="62" cy="26" r="1.6" fill="#fff"/><path d="M73 30L84 36L76 38Z" fill="#d32f2f"/>';
+ else if(J==='grad')s+='<path d="M31 24Q50 33 69 24L69 30Q50 39 31 30Z" fill="#222"/><path d="M50 8L88 19L50 30L12 19Z" fill="#2b2b2b"/><path d="M50 19L80 22L80 34" stroke="#ffd54f" stroke-width="2" fill="none"/><circle cx="80" cy="35" r="2.4" fill="#ffd54f"/>';
+ return s+'</svg>'}
+
+var phase='play',pickFor=0,PK=[2,2],JK=[1,1],streakW=0,curCat=-1,cpuPending=false,CH=[],secret=[0,0],down=[[],[]],asked=[{},{}],cpuCand=[],cpuAsked={},over=false,busy=false,guessMode=false,turn=0,asksLeft=1,timers=[],cards=[],logL=[],qCount=0,wrong=0,hand=false,N=24;
+function yest(){var t=new Date();t.setDate(t.getDate()-1);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function later(f,ms){var t=setTimeout(f,ms);timers.push(t)}function clearT(){timers.forEach(clearTimeout);timers=[]}
+function log(t){logL.push(t);if(logL.length>3)logL.shift();$('log').innerHTML=logL.join('<br>')}
+function banner(txt){var b=$('banner');if(!b)return;b.textContent=txt;b.className='';void b.offsetWidth;b.className='show'}
+function confetti(n){var C=$('conf');if(!C)return;for(var i=0;i<n;i++){var s=document.createElement('i');s.style.left=Math.random()*100+'%';s.style.background=['#ffd54f','#ef5350','#42a5f5','#66bb6a','#ab47bc','#fff'][i%6];s.style.animationDelay=Math.random()*.6+'s';s.style.animationDuration=1.6+Math.random()*1.2+'s';C.appendChild(s)}setTimeout(function(){C.innerHTML=''},3500)}
+var RANKS=[[0,'Rookie 🔍'],[3,'Sleuth 🕵️'],[8,'Detective 🎩'],[15,'Inspector 🏅'],[25,'Chief 👑']];
+function rank(){var w=d.w,r=RANKS[0][1];RANKS.forEach(function(x){if(w>=x[0])r=x[1]});return r}
+function newGame(){clearT();var set=d.set,rnd=Math.random;N=d.count;
+ if(d.mode==='daily'){rnd=mb(hashS('mf'+today()));set=['classic','crew','squad'][Math.floor(rnd()*3)];N=24}
+ CH=mkChars(set,N);secret=[Math.floor(rnd()*N),0];do{secret[1]=Math.floor(Math.random()*N)}while(secret[1]===secret[0]&&N>1);
+ PK=[2,2];JK=[1,1];down=[CH.map(function(){return false}),CH.map(function(){return false})];asked=[{},{}];cpuCand=CH.map(function(c,i){return i});cpuAsked={};over=false;busy=false;guessMode=false;turn=0;asksLeft=1;logL=[];$('log').innerHTML='';qCount=0;wrong=0;cards=[];curCat=-1;cpuPending=false;$('board').innerHTML='';$('board').className='b'+N;
+ phase='play';pickFor=0;if(d.mode==='two'){phase='pick';showCover('Player 1, get ready!<br><b>Choose your secret person</b><br><small>Player 2: look away!</small>')}else if(d.mode==='cpu'&&d.pick){phase='pick';hideCover()}else{hideCover()}
+ msg(phase==='pick'?(d.mode==='two'?'Player 1: tap the person you want to be your secret person.':'Tap the person you want to be your secret person.'):d.mode==='daily'?'📅 Daily: find today\'s mystery person with as few questions as you can!':d.mode==='two'?'Player 1: ask a question about Player 2\'s person.':'Your turn! Pick a topic below, then an answer to check.');buildCats();render()}
+function showCover(h){$('coverTxt').innerHTML=h;$('cover2').style.display='flex';hand=true}
+function hideCover(){$('cover2').style.display='none';hand=false}
+function me(){return d.mode==='two'?turn:0}
+function opp(){return d.mode==='two'?1-turn:1}
+function target(){return d.mode==='daily'?secret[0]:secret[opp()]}
+function buildCats(){var C=$('cats');C.innerHTML='';CATS.forEach(function(cat,i){var b=document.createElement('button');b.className='ct';b.textContent=cat.name;b.onclick=function(){curCat=curCat===i?-1:i;tone(500,0,.03,'sine',.1);renderOpts()};C.appendChild(b)})}
+function renderOpts(){var O=$('opts'),A=asked[me()];O.innerHTML='';Array.prototype.forEach.call($('cats').children,function(b,i){b.className='ct'+(i===curCat?' on':'')});
+ if(curCat<0){O.innerHTML='<span style="color:#90a4ae;font-size:13px">Tap a topic above to see your choices</span>';return}
+ CATS[curCat].opts.forEach(function(q){var b=document.createElement('button');b.className='q'+(A[q.id]?' '+A[q.id]:'');b.innerHTML=(q.sw?'<span class="sw" style="background:'+q.sw+'"></span>':'')+q.lab;b.disabled=!!(over||busy||hand||phase==='pick'||guessMode||(d.mode==='cpu'&&turn!==0)||(d.mode!=='daily'&&asksLeft<=0)||A[q.id]);b.onclick=function(){ask(q)};O.appendChild(b)})}
+function ask(q){if(over||busy||guessMode||hand||phase==='pick')return;if(d.mode==='cpu'&&turn!==0)return;if(asksLeft<=0&&d.mode!=='daily'){msg('You already asked a question. Tap End turn (or make a guess).');return}var A=asked[me()];if(A[q.id])return;var ans=q.f(CH[target()]);A[q.id]=ans?'yes':'no';qCount++;asksLeft--;tone(ans?700:300,0,.1,'triangle',.2);
+ log((d.mode==='two'?'Player '+(turn+1):'You')+': '+q.t+' → '+(ans?'YES':'NO'));msg((ans?'✅ Yes! ':'❌ No. ')+q.t.replace('?','')+' — '+(ans?'yes':'no')+'.'+(d.mode==='daily'?' ('+qCount+' question'+(qCount===1?'':'s')+')':''));
+ if(d.auto){var dw=down[me()];CH.forEach(function(c,i){if(q.f(c)!==ans)dw[i]=true})}
+ render();if(d.mode==='cpu'){busy=true;cpuPending=true;if(JK[me()]>0)msg((ans?'✅ Yes! ':'❌ No. ')+'Tap ⭐ Joker now to ask one more question!');later(cpuTurn,JK[me()]>0?2600:1400)}}
+function cpuTurn(){if(over)return;cpuPending=false;turn=1;var c=CH[secret[0]],lv=d.level;
+ if(cpuCand.length===1||(lv==='hard'&&cpuCand.length===2&&Math.random()<.5)){cpuGuess(cpuCand[Math.floor(Math.random()*cpuCand.length)]);return}
+ var opts=QS.filter(function(q){return !cpuAsked[q.id]&&cpuCand.some(function(i){return q.f(CH[i])})&&cpuCand.some(function(i){return !q.f(CH[i])})});
+ if(!opts.length){cpuGuess(cpuCand[Math.floor(Math.random()*cpuCand.length)]);return}
+ var q;if(lv==='easy'||(lv==='normal'&&Math.random()<.3))q=opts[Math.floor(Math.random()*opts.length)];else{var best=1e9;opts.forEach(function(o){var y=cpuCand.filter(function(i){return o.f(CH[i])}).length,sc=Math.abs(cpuCand.length/2-y)+Math.random()*.3;if(sc<best){best=sc;q=o}})}
+ var ans=q.f(c);cpuAsked[q.id]=1;cpuCand=cpuCand.filter(function(i){return q.f(CH[i])===ans});
+ log('Computer: '+q.t.replace('?','')+'? → '+(ans?'YES':'NO'));msg('🤖 The computer asked "'+q.t+'" and the answer is '+(ans?'YES':'NO')+'.');tone(500,0,.08,'sine',.15);
+ busy=false;turn=0;asksLeft=1;render()}
+function cpuGuess(i){busy=true;msg('🤖 The computer guesses: is it '+CH[i].name+'?');later(function(){if(i===secret[0]){finish(false,'The computer guessed '+CH[i].name+'. That was your person! You lose.')}else{finish(true,'The computer guessed '+CH[i].name+' but your person is '+CH[secret[0]].name+'. You win!')}},1400)}
+var dragI=-1,ghost=null,dragMoved=false,dsx=0,dsy=0,suppress=false;
+function startDrag(e,i){if(phase!=='pick'||over||hand)return;dragI=i;dragMoved=false;dsx=e.clientX;dsy=e.clientY}
+document.addEventListener('pointermove',function(e){if(dragI<0)return;if(!dragMoved&&Math.abs(e.clientX-dsx)+Math.abs(e.clientY-dsy)>10){dragMoved=true;ghost=document.createElement('div');ghost.id='ghost';ghost.innerHTML=face(CH[dragI],70);document.body.appendChild(ghost);$('mine').classList.add('drop')}if(ghost){ghost.style.left=(e.clientX-35)+'px';ghost.style.top=(e.clientY-35)+'px';if(e.cancelable)e.preventDefault()}},{passive:false});
+document.addEventListener('pointerup',function(e){if(dragI<0)return;var i=dragI;dragI=-1;if(ghost){ghost.parentNode.removeChild(ghost);ghost=null;$('mine').classList.remove('drop');var r=$('mine').getBoundingClientRect();suppress=true;setTimeout(function(){suppress=false},80);if(e.clientX>=r.left-12&&e.clientX<=r.right+12&&e.clientY>=r.top-12&&e.clientY<=r.bottom+12)onCard(i)}});
+document.addEventListener('pointercancel',function(){dragI=-1;if(ghost){ghost.parentNode.removeChild(ghost);ghost=null;$('mine').classList.remove('drop')}});
+function peek(){if(over||busy||hand||guessMode||PK[me()]<=0||phase==='pick')return;if(d.mode==='cpu'&&turn!==0)return;var A=asked[me()],opts=QS.filter(function(q){return !A[q.id]});if(!opts.length)return;var q=opts[Math.floor(Math.random()*opts.length)],ans=q.f(CH[target()]);A[q.id]=ans?'yes':'no';PK[me()]--;if(d.mode==='daily')qCount++;tone(900,0,.08,'triangle',.2);tone(1200,.08,.1,'triangle',.2);log('👁 Peek: '+q.t+' → '+(ans?'YES':'NO'));msg('👁 Peek! '+q.t+' '+(ans?'YES!':'No.')+' (does not use your turn)');if(d.auto){var dw=down[me()];CH.forEach(function(c,i){if(q.f(c)!==ans)dw[i]=true})}render()}
+function useJoker(){if(over||guessMode||hand||JK[me()]<=0||d.mode==='daily'||phase==='pick')return;
+ if(d.mode==='cpu'){if(turn!==0)return;if(cpuPending){clearT();cpuPending=false;busy=false;JK[me()]--;asksLeft++;tone(700,0,.1,'triangle',.2);tone(1000,.1,.12,'triangle',.2);msg('⭐ Joker! Ask one more question.');render();return}if(asksLeft>0){msg('Ask your question first, then use the Joker for a second one.');return}return}
+ if(asksLeft>0){msg('Ask your question first, then use the Joker for a second one.');return}JK[me()]--;asksLeft++;tone(700,0,.1,'triangle',.2);tone(1000,.1,.12,'triangle',.2);msg('⭐ Joker! You can ask one more question.');render()}
+function onCard(i){if(over||hand)return;
+ if(phase==='pick'){var pn=CH[i].name;ask2('Choose '+pn+' as your secret person?',function(){secret[pickFor]=i;tone(700,0,.08,'triangle',.2);
+   if(d.mode==='two'&&pickFor===0){pickFor=1;showCover('Pass the device to<br><b>Player 2</b><br>Choose your secret person!<br><small>Player 1: look away!</small>')}
+   else{phase='play';if(d.mode==='two'){turn=0;showCover('Player 1, get ready!<br><small>Player 2: look away!</small>')}msg(d.mode==='two'?'Player 1: ask a question about Player 2\'s person.':'You picked '+pn+'. Your turn! Ask a question.')}
+   render()});return}if(guessMode){var nm=CH[i].name;ask2('Is the mystery person '+nm+'?',function(){guessMode=false;var ok=i===target();
+   if(d.mode==='daily'){if(ok)finishDaily();else{wrong++;down[0][i]=true;banner('❌ Not '+nm+'!');msg('❌ Not '+nm+'. +3 to your count. Keep going!');tone(200,0,.2,'sawtooth',.15);render()}}
+   else if(d.mode==='two'){if(ok)finish(true,'🎉 Yes! It was '+nm+'! Player '+(turn+1)+' wins!');else finish(false,'Oh no, it was '+CH[target()].name+', not '+nm+'. Player '+(opp()+1)+' wins!')}
+   else{if(ok)finish(true,'🎉 Yes! It was '+nm+'! You win!');else finish(false,'Oh no, it was '+CH[target()].name+', not '+nm+'. The computer wins.')}},function(){guessMode=false;render()});return}
+ down[me()][i]=!down[me()][i];tone(400,0,.04,'sine',.1);render()}
+function finishDaily(){over=true;confetti(70);banner('🎉 SOLVED!');var sc=qCount+3*wrong;if(d.daily.date!==today()){d.daily={date:today(),best:sc}}else if(sc<d.daily.best)d.daily.best=sc;var extra='';if(d.dstreak.last!==today()){d.dstreak={last:today(),n:(d.dstreak.last===yest()?d.dstreak.n+1:1)};extra=' 🔥 '+d.dstreak.n+'-day streak!'}sv();render();msg('🎉 It was '+CH[secret[0]].name+'! Score '+sc+' ('+qCount+' questions'+(wrong?' + '+wrong+' wrong guess'+(wrong>1?'es':''):'')+').'+extra);stats();[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')})}
+function finish(win,txt){over=true;busy=false;if(win){confetti(70);banner(d.mode==='two'?'🏆 PLAYER '+(turn+1)+' WINS!':'🏆 YOU WIN!')}else{banner('😬 OOPS!')}
+ if(d.mode==='cpu'){if(win){d.w++;streakW++;if(streakW>=3)setTimeout(function(){banner('🔥 '+streakW+' WINS IN A ROW!')},1500)}else{d.l++;streakW=0}}else if(d.mode==='two'){d.tw[win?turn:opp()]++}sv();render();msg(txt);log('The mystery person was '+CH[target()].name+'.');stats();if(win)[523,659,784,1047].forEach(function(f,i){tone(f,i*.12,.2,'triangle')});else[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)})}
+function render(){var B=$('board');if(!cards.length){CH.forEach(function(c,i){var e=document.createElement('button');e.className='cd';e.onclick=function(){if(suppress)return;onCard(i)};e.addEventListener('pointerdown',function(ev){startDrag(ev,i)});B.appendChild(e);cards.push(e)})}
+ var dw=down[me()];CH.forEach(function(c,i){var e=cards[i];e.style.touchAction=phase==='pick'?'none':'';e.className='cd'+(phase!=='pick'&&dw[i]?' dn':'')+((guessMode&&!dw[i])||phase==='pick'?' pick':'');e.innerHTML=face(c,64)+c.name});
+ if(phase==='pick'){$('mine').innerHTML='<div style="font-size:30px">👆</div><div>Tap or drag<br>your person<br>here</div>'}else if(d.mode==='daily'){$('mine').innerHTML='<div style="font-size:30px">❓</div><div>Today\'s<br>mystery<br>person</div>'}else $('mine').innerHTML=face(CH[secret[me()]],80)+'<div>'+(d.mode==='two'?'Player '+(me()+1)+'\'s person':'Your person')+'<br><b>'+CH[secret[me()]].name+'</b></div>';
+ renderOpts();
+ $('peek').textContent='👁 Peek ('+PK[me()]+')';$('peek').disabled=over||busy||hand||phase==='pick'||PK[me()]<=0||(d.mode==='cpu'&&turn!==0);$('joker').textContent='⭐ Joker ('+JK[me()]+')';$('joker').disabled=over||hand||phase==='pick'||JK[me()]<=0||d.mode==='daily'||(d.mode==='cpu'&&busy&&!cpuPending);$('joker').style.display=d.mode==='daily'?'none':'';
+ $('guess').textContent=guessMode?'✖ Cancel guess':'🎯 Make a guess';$('guess').className='b'+(guessMode?' on':'');$('endturn').style.display=(d.mode==='two'&&!over&&!hand&&phase==='play'&&asksLeft<=0)?'':'none';
+ [['gM',d.mode],['gL',d.level],['gF',d.set],['gC',String(d.count)],['gP',d.pick?'1':'0'],['gA',d.auto?'on':'off'],['gS',d.snd?'on':'off']].forEach(function(p){var e=$(p[0]);if(e)Array.prototype.forEach.call(e.children,function(b){b.className='sg'+(b.getAttribute('data-v')===p[1]?' on':'')})});$('rl').style.display=d.mode==='cpu'?'':'none';$('rp').style.display=d.mode==='cpu'?'':'none'}
+function stats(){var rk=rank(),ds=(d.dstreak.last===today()||d.dstreak.last===yest())?d.dstreak.n:0;$('stats').textContent='Detective rank: '+rk+'\nVs computer: '+d.w+' wins, '+d.l+' losses\n2 Players: P1 '+d.tw[0]+' · P2 '+d.tw[1]+'\nDaily best today: '+(d.daily.date===today()?d.daily.best:'-')+(ds?'   🔥 '+ds+'-day streak':'')}
+$('peek').onclick=peek;$('joker').onclick=useJoker;
+$('guess').onclick=function(){if(over||busy||hand||phase==='pick')return;guessMode=!guessMode;msg(guessMode?'Tap the card you think is the mystery person.':(d.mode==='two'?'Player '+(turn+1)+': ask a question.':'Your turn! Ask a question.'));render()};
+$('endturn').onclick=function(){if(d.mode!=='two'||over||hand)return;turn=1-turn;asksLeft=1;guessMode=false;curCat=-1;showCover('Pass the device to<br><b>Player '+(turn+1)+'</b><br><small>Player '+(2-turn)+': look away!</small>');render();$('endturn').style.display='none'};
+$('ready').onclick=function(){hideCover();if(phase==='pick')msg('Player '+(pickFor+1)+': tap the person you want to be your secret person.');else msg('Player '+(turn+1)+': ask a question about Player '+(2-turn)+'\'s person.');render()};
+$('again').onclick=newGame;
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();if(o[2]===false)render();else newGame()};$(id).appendChild(b)})}
+opt('gM',[['cpu','vs Computer'],['two','2 Players'],['daily','📅 Daily']],function(v){d.mode=v});
+opt('gL',[['easy','Easy'],['normal','Normal'],['hard','Hard']],function(v){d.level=v});
+opt('gF',[['classic','Classic'],['crew','Crew'],['squad','Squad']],function(v){d.set=v});
+opt('gP',[[0,'Random'],[1,'I choose']],function(v){d.pick=v==='1'||v===1});
+opt('gC',[[10,'10 people'],[24,'24 people'],[50,'50 people']],function(v){d.count=+v});
+opt('gA',[['on','On',false],['off','Off',false]],function(v){d.auto=v==='on'});
+opt('gS',[['on','On',false],['off','Off',false]],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){ask2('Reset your saved records?',function(){d.w=0;d.l=0;d.tw=[0,0];d.daily={date:'',best:0};d.dstreak={last:'',n:0};sv();stats();msg('Records reset.')})};
+stats();newGame();
+
+</script></body></html>
