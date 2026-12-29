@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Code Breaker</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#1a2740;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#ffb74d;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #ffb74d;background:transparent;color:#ffb74d;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#ffb74d;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+
+#board{display:flex;flex-direction:column;gap:5px;margin:6px 0;max-height:52vh;overflow-y:auto;padding:4px;border-radius:14px}#board.glow{animation:gw 1.2s ease-in-out 3}@keyframes gw{50%{box-shadow:0 0 30px 8px rgba(255,213,79,.8)}}
+.cr{display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid transparent}.cr.act{border-color:#ffb74d;background:rgba(255,183,77,.14)}.cr .n{width:18px;font-size:12px;color:#90a4ae;text-align:right}
+.pg{width:min(11vw,42px);height:min(11vw,42px);border-radius:50%;border:3px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);box-shadow:inset 0 3px 5px rgba(0,0,0,.35);cursor:pointer;padding:0;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:18px;text-shadow:0 1px 2px #000}.pg.c{border-color:rgba(255,255,255,.65);box-shadow:inset -4px -4px 7px rgba(0,0,0,.28),inset 3px 3px 5px rgba(255,255,255,.35),0 2px 3px rgba(0,0,0,.4)}.pg.sel{outline:3px solid #fff}
+.pg.wave{animation:wv .6s ease-in-out 4}@keyframes wv{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-14px) scale(1.18)}}
+.pg.hint::after{content:'💡';position:absolute;right:-6px;top:-8px;font-size:14px}
+.fb{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:42px;margin-left:6px}.fb i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.12);display:block}.fb i.k{background:#212121;border:1px solid #888}.fb i.w{background:#fff}
+#pal{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;max-width:340px}.pc{width:48px;height:48px;border-radius:50%;border:3px solid rgba(255,255,255,.7);cursor:pointer;padding:0;color:#fff;font-size:22px;text-shadow:0 1px 2px #000;box-shadow:inset -5px -5px 8px rgba(0,0,0,.3),inset 3px 3px 6px rgba(255,255,255,.4),0 3px 5px rgba(0,0,0,.4);transition:transform .08s}.pc:active{transform:scale(.88)}
+.cr.secret .pg{border-color:#ffd54f;color:#ffd54f}.cr.shake{animation:sk .4s}@keyframes sk{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes cfl{to{transform:translateY(105vh) rotate(720deg)}}
+#tbar{width:min(94vw,360px);background:rgba(0,0,0,.35);border-radius:12px;padding:6px 12px;margin:4px 0;font-size:16px;font-weight:bold;text-align:center}#tbar .bar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:5px;overflow:hidden}#tbar .bar i{display:block;height:100%;background:#ffb74d;transition:width .25s linear}#tbar.low .bar i{background:#ef5350}
+#cover2{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(14,20,36,.98);z-index:100;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}#coverTxt{font-size:22px;line-height:1.45}
+#banner{position:fixed;left:0;right:0;top:30%;text-align:center;font-size:44px;font-weight:bold;color:#ffd54f;text-shadow:0 3px 0 #b8860b,0 0 20px rgba(0,0,0,.7);pointer-events:none;opacity:0;z-index:60}#banner.show{animation:bn 1.8s ease-out}@keyframes bn{0%{transform:scale(.3) rotate(-6deg);opacity:0}20%{transform:scale(1.2) rotate(3deg);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.1) translateY(-26px);opacity:0}}
+
+#dlg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200}.dbox{background:#1f2a3a;color:#fff;border-radius:16px;padding:22px 20px;max-width:310px;text-align:center;font-size:19px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)}.dr{display:flex;gap:10px;justify-content:center;margin-top:16px}
+</style></head><body>
+<div id="banner"></div>
+<h1>🔐 Code Breaker</h1>
+<div id="tbar" style="display:none"></div>
+<div id="cover2"><div id="coverTxt"></div><button class="b main" id="ready">I'm ready</button></div>
+<div id="board"></div>
+<div id="msg">Crack the secret color code!</div>
+<div id="pal"></div>
+<div class="row"><button class="b" id="del">⌫ Undo peg</button><button class="b main" id="go">✔ Check</button></div>
+<div class="row"><button class="b" id="hint">💡 Hint (1)</button><button class="b" id="again">New Code</button></div>
+<div class="row"><span class="lb">Mode</span><span id="gM"></span></div>
+<div class="row"><span class="lb">Level</span><span id="gL"></span></div>
+<div class="row"><span class="lb">Shape symbols (easier to tell colors apart)</span><span id="gY"></span></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Reset Records</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>The computer hides a secret code of colored pegs. Crack it before you run out of tries!</li>
+<li>Tap a color to fill the next slot. Tap a filled slot to take it back. Then press Check.</li>
+<li>After each guess you get little clue dots: a ⚫ black dot means one peg is the right color in the right place. A ⚪ white dot means a right color in the wrong place. No dot means that color isn't used.</li>
+<li>The clue dots show how many are right, but not which pegs they are. Use logic to figure it out!</li>
+<li>Easy: 4 pegs, 5 colors, no repeats. Normal: 4 pegs, 6 colors, colors can repeat. Hard: 5 pegs, 7 colors, repeats.</li>
+<li>Daily: everyone gets the same code today.</li>
+<li>⏱ Time Attack: crack as many codes as you can in 3 minutes. Each cracked code gives you +10 seconds. If you run out of tries on a code you lose 10 seconds.</li>
+<li>👥 2 Players: one person builds a secret code while the other looks away, then you pass the device and the other person tries to crack it. Then you swap! Whoever cracks the other's code in fewer tries wins.</li>
+<li>💡 A hint shows one peg of the code. You get one hint per code.</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function ask2(text,yes,no){var o=document.createElement('div');o.id='dlg';o.innerHTML='<div class="dbox"><div class="dt"></div><div class="dr"><button class="b main" id="dy">Yes</button><button class="b" id="dn">No</button></div></div>';o.querySelector('.dt').textContent=text;document.body.appendChild(o);function close(){if(o.parentNode)o.parentNode.removeChild(o)}o.querySelector('#dy').onclick=function(){close();yes()};o.querySelector('#dn').onclick=function(){close();if(no)no()}}
+
+var KEY='codebreaker_v2',d=ld(KEY,{level:'normal',mode:'free',played:0,won:0,best:{easy:0,normal:0,hard:0},streak:0,maxStreak:0,bestTime:0,daily:{date:'',done:false,won:false,tries:0},dstreak:{last:'',n:0},tw:[0,0],snd:true,sym:false});
+if(['easy','normal','hard'].indexOf(d.level)<0)d.level='normal';if(['free','daily','time','two'].indexOf(d.mode)<0)d.mode='free';if(!d.best||typeof d.best!=='object')d.best={easy:0,normal:0,hard:0};if(!Array.isArray(d.tw))d.tw=[0,0];
+var COLS=['#e53935','#1e88e5','#43a047','#fdd835','#8e24aa','#fb8c00','#00acc1'],CN=['red','blue','green','yellow','purple','orange','teal'],SYM=['●','▲','■','★','♥','◆','✚'];
+function cfg(){if(d.mode==='daily'||d.mode==='time')return {len:4,n:6,dup:true,tries:10};return {easy:{len:4,n:5,dup:false,tries:10},normal:{len:4,n:6,dup:true,tries:10},hard:{len:5,n:7,dup:true,tries:12}}[d.level]}
+var code=[],guesses=[],cur=[],over=false,hintUsed=false,hintIdx=-1,K=cfg(),phase='guess',setter=0,round=1,res=[null,null],tm=0,tmMax=180,tmCracked=0,tmRun=false,timers=[];
+function yest(){var t=new Date();t.setDate(t.getDate()-1);return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function randCode(){K=cfg();var r=d.mode==='daily'?mb(hashS('cb'+today())):Math.random,c=[],pool=[];for(var i=0;i<K.n;i++)pool.push(i);
+ if(K.dup){for(var j=0;j<K.len;j++)c.push(Math.floor(r()*K.n))}else{for(var k=0;k<K.len;k++){var ix=Math.floor(r()*pool.length);c.push(pool.splice(ix,1)[0])}}return c}
+function fbOf(g,s){var b=0,w=0,gu=[],su=[];for(var i=0;i<s.length;i++){if(g[i]===s[i])b++;else{gu.push(g[i]);su.push(s[i])}}gu.forEach(function(x){var ix=su.indexOf(x);if(ix>-1){w++;su.splice(ix,1)}});return {b:b,w:w}}
+function later(f,ms){var t=setTimeout(f,ms);timers.push(t)}function clearT(){timers.forEach(clearTimeout);timers=[]}
+function resetRound(){guesses=[];cur=[];over=false;hintUsed=false;hintIdx=-1}
+function newGame(){clearT();K=cfg();resetRound();phase='guess';tmRun=false;$('tbar').style.display='none';hideCover();
+ if(d.mode==='two'){setter=0;round=1;res=[null,null];startSet()}
+ else if(d.mode==='time'){tm=tmMax;tmCracked=0;tmRun=true;code=randCode();$('tbar').style.display='';msg('⏱ Time Attack! Crack as many codes as you can in 3 minutes.')}
+ else{code=randCode();
+  if(d.mode==='daily'){if(d.daily.date!==today())d.daily={date:today(),done:false,won:false,tries:0};if(d.daily.done){over=true;msg(d.daily.won?'🎉 You cracked today\'s code in '+d.daily.tries+'! Come back tomorrow.':'Today\'s code is done. Come back tomorrow!')}else msg('📅 Crack today\'s code!')}else msg('Crack the secret color code! You have '+K.tries+' tries.')}
+ buildPal();render()}
+function startSet(){resetRound();phase='set';code=[];msg('Player '+(setter+1)+': build the secret code. Player '+(2-setter)+', look away!')}
+function guesser(){return 1-setter}
+function showCover(h){$('coverTxt').innerHTML=h;$('cover2').style.display='flex'}function hideCover(){$('cover2').style.display='none'}
+function buildPal(){var P=$('pal');P.innerHTML='';for(var i=0;i<K.n;i++){(function(i){var b=document.createElement('button');b.className='pc';b.style.background=COLS[i];b.title=CN[i];b.setAttribute('aria-label',CN[i]);if(d.sym)b.textContent=SYM[i];b.onclick=function(){addPeg(i)};P.appendChild(b)})(i)}}
+function addPeg(i){if(over||phase==='cover')return;if(!K.dup&&cur.indexOf(i)>-1){msg('Easy mode: each color is used only once.');tone(200,0,.08,'sawtooth',.1);return}if(cur.length>=K.len)return;cur.push(i);tone(400+i*80,0,.05,'triangle',.15);render()}
+function removeAt(i){if(over||phase==='cover')return;if(i<cur.length){cur.splice(i,1);tone(300,0,.04,'sine',.1);render()}}
+function check(){if(over||phase==='cover')return;
+ if(cur.length<K.len){var rw=$('row_cur');if(rw){rw.className='cr act shake';setTimeout(function(){if(rw)rw.className='cr act'},400)}msg('Fill all '+K.len+' slots first.');tone(180,0,.1,'sawtooth',.1);return}
+ if(phase==='set'){code=cur.slice();cur=[];phase='cover';tone(600,0,.1,'triangle',.2);showCover('Code locked in! 🔒<br>Pass the device to <b>Player '+(guesser()+1)+'</b>.<br><small>Player '+(setter+1)+', look away!</small>');render();return}
+ var f=fbOf(cur,code);guesses.push({g:cur.slice(),f:f});cur=[];tone(500,0,.06,'square',.12);if(f.b>0)tone(700,.07,.06,'square',.12);
+ if(f.b===K.len){over=true;win()}else if(guesses.length>=K.tries){over=true;lose()}else msg(f.b+' ⚫ right place, '+f.w+' ⚪ wrong place. '+(K.tries-guesses.length)+' tries left.');render()}
+function banner(t){var b=$('banner');b.textContent=t;b.className='';void b.offsetWidth;b.className='show'}
+function celebrate(t){banner(t);confetti();var B=$('board');B.className='glow';setTimeout(function(){B.className=''},3700);[523,659,784,1047,1319].forEach(function(f,i){tone(f,i*.1,.22,'triangle',.22)})}
+function win(){var n=guesses.length;
+ if(d.mode==='time'){tmCracked++;tm=Math.min(tm+10,tmMax+60);msg('🎉 Cracked in '+n+'! +10 seconds. Next code...');celebrate('+10s ⏱');later(function(){if(tmRun){resetRound();code=randCode();render()}},1100);return}
+ if(d.mode==='two'){res[guesser()]=n;celebrate('🎉 CRACKED!');finishTwo();return}
+ d.played++;d.won++;d.streak++;d.maxStreak=Math.max(d.maxStreak,d.streak);if(d.mode==='free'){var b=d.best[d.level];if(!b||n<b)d.best[d.level]=n}
+ var ex='';if(d.mode==='daily'){d.daily.done=true;d.daily.won=true;d.daily.tries=n;if(d.dstreak.last!==today()){d.dstreak={last:today(),n:(d.dstreak.last===yest()?d.dstreak.n+1:1)};ex=' 🔥 '+d.dstreak.n+'-day streak!'}}
+ msg('🎉 Cracked it in '+n+' '+(n===1?'try':'tries')+'!'+ex);celebrate('🎉 CRACKED!');sv();stats()}
+function lose(){
+ if(d.mode==='time'){tm-=10;msg('Out of tries! The code was shown. -10 seconds.');banner('😬 -10s');[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)});over=true;later(function(){if(tmRun){resetRound();code=randCode();render()}},1600);return}
+ if(d.mode==='two'){res[guesser()]=K.tries+1;msg('Out of tries! Player '+(guesser()+1)+' could not crack it.');[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)});finishTwo();return}
+ d.played++;d.streak=0;if(d.mode==='daily'){d.daily.done=true;d.daily.won=false}msg('Out of tries! The code is shown at the top. Try again!');[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)});sv();stats()}
+function finishTwo(){var g=guesser();if(round===1){msg($('msg').textContent+' Now swap! Tap Next Round.');$('again').textContent='Next Round ▶'}
+ else{var a=res[0],b=res[1],txt;if(a===b)txt='It\'s a tie! Both needed '+(a>K.tries?'X':a)+' tries.';else{var w=a<b?0:1;d.tw[w]++;txt='🏆 Player '+(w+1)+' wins! Player 1 took '+(a>K.tries?'X':a)+' tries, Player 2 took '+(b>K.tries?'X':b)+'.';banner('🏆 PLAYER '+(w+1)+' WINS!')}msg(txt);$('again').textContent='New Match';sv();stats()}}
+function endTime(){tmRun=false;over=true;var b=d.bestTime||0,nb=tmCracked>b;if(nb)d.bestTime=tmCracked;d.played++;sv();stats();msg('⏱ Time\'s up! You cracked '+tmCracked+' code'+(tmCracked===1?'':'s')+'.'+(nb&&tmCracked>0?' 🏆 New best!':''));banner('⏱ TIME!');[392,330,262].forEach(function(f,i){tone(f,i*.15,.25,'sawtooth',.12)});render()}
+setInterval(function(){if(d.mode==='time'&&tmRun){tm-=.25;if(tm<=0){tm=0;endTime();return}updTimer()}},250);
+function updTimer(){var t=$('tbar');t.className=tm<20?'low':'';t.innerHTML='⏱ '+Math.ceil(tm)+'s &nbsp;·&nbsp; Cracked: '+tmCracked+'<div class="bar"><i style="width:'+Math.max(0,Math.min(100,tm/tmMax*100))+'%"></i></div>'}
+function confetti(){var C=document.createElement('div');C.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden;z-index:50';for(var i=0;i<90;i++){var s=document.createElement('i');var star=i%5===0;s.textContent=star?'⭐':'';s.style.cssText='position:absolute;top:-16px;'+(star?'font-size:18px;font-style:normal;':'width:9px;height:14px;background:'+COLS[i%COLS.length]+';')+'left:'+Math.random()*100+'%;animation:cfl '+(1.6+Math.random()*1.4)+'s linear '+Math.random()*.6+'s forwards';C.appendChild(s)}document.body.appendChild(C);setTimeout(function(){if(C.parentNode)C.parentNode.removeChild(C)},4000)}
+function peg(color,cls,delay){var p=document.createElement('div');p.className='pg c'+(cls?' '+cls:'');p.style.background=COLS[color];if(d.sym)p.textContent=SYM[color];if(delay)p.style.animationDelay=delay+'s';return p}
+function render(){var B=$('board');B.innerHTML='';
+ if(d.mode==='time')updTimer();
+ var top=document.createElement('div');top.className='cr secret';top.innerHTML='<span class="n">🔒</span>';
+ var won=over&&guesses.length&&guesses[guesses.length-1].f.b===K.len;
+ for(var i=0;i<K.len;i++){var p;if(phase==='set'||phase==='cover'){p=document.createElement('div');p.className='pg';p.textContent='?'}else if(over)p=peg(code[i],won?'wave':'',won?i*.12:0);else if(hintIdx===i)p=peg(code[i],'hint');else{p=document.createElement('div');p.className='pg';p.textContent='?'}top.appendChild(p)}B.appendChild(top);
+ guesses.forEach(function(gs,r){var row=document.createElement('div');row.className='cr';row.innerHTML='<span class="n">'+(r+1)+'</span>';gs.g.forEach(function(c){row.appendChild(peg(c))});var fb=document.createElement('div');fb.className='fb';for(var q=0;q<K.len;q++){var dot=document.createElement('i');dot.className=q<gs.f.b?'k':q<gs.f.b+gs.f.w?'w':'';fb.appendChild(dot)}row.appendChild(fb);B.appendChild(row)});
+ if(!over&&phase!=='cover'){var cr=document.createElement('div');cr.className='cr act';cr.id='row_cur';cr.innerHTML='<span class="n">'+(phase==='set'?'🔑':(guesses.length+1))+'</span>';for(var s=0;s<K.len;s++){(function(s){var p=document.createElement('button');p.className='pg'+(cur[s]!==undefined?' c':'')+(s===cur.length?' sel':'');if(cur[s]!==undefined){p.style.background=COLS[cur[s]];if(d.sym)p.textContent=SYM[cur[s]]}p.onclick=function(){removeAt(s)};cr.appendChild(p)})(s)}B.appendChild(cr);var left=document.createElement('div');left.style.cssText='font-size:12px;color:#90a4ae;text-align:center';left.textContent=phase==='set'?'Pick the secret code, then press Lock In':(K.tries-guesses.length)+' tries left';B.appendChild(left);setTimeout(function(){if(cr.scrollIntoView)cr.scrollIntoView({block:'nearest'})},0)}
+ $('go').textContent=phase==='set'?'🔒 Lock In':'✔ Check';$('go').disabled=over||phase==='cover'||cur.length<K.len;$('del').disabled=over||phase==='cover'||!cur.length;
+ $('hint').textContent=hintUsed?'💡 Hint used':'💡 Hint (1)';$('hint').disabled=hintUsed||over||phase!=='guess'||d.mode==='two';$('hint').style.display=d.mode==='two'?'none':'';
+ $('again').style.display=(d.mode==='daily'||d.mode==='time'&&tmRun)?'none':'';if(d.mode==='free'||d.mode==='time')$('again').textContent=d.mode==='time'?'Play Again':'New Code';
+ [['gM',d.mode],['gL',d.level],['gY',d.sym?'on':'off'],['gS',d.snd?'on':'off']].forEach(function(p){Array.prototype.forEach.call($(p[0]).children,function(b){b.className='sg'+(b.getAttribute('data-v')===p[1]?' on':'')})});$('gL').style.opacity=(d.mode==='daily'||d.mode==='time')?.4:1}
+function stats(){var ds=(d.dstreak.last===today()||d.dstreak.last===yest())?d.dstreak.n:0;$('stats').textContent='Played '+d.played+' · Cracked '+d.won+' · Streak '+d.streak+' (best '+d.maxStreak+')\nFewest tries: Easy '+(d.best.easy||'-')+' · Normal '+(d.best.normal||'-')+' · Hard '+(d.best.hard||'-')+'\n⏱ Time Attack best: '+(d.bestTime||0)+' codes\n👥 2 Players wins: P1 '+d.tw[0]+' · P2 '+d.tw[1]+(ds?'\n🔥 Daily streak: '+ds:'')}
+$('del').onclick=function(){if(cur.length)removeAt(cur.length-1)};$('go').onclick=check;
+$('again').onclick=function(){if(d.mode==='two'&&over&&round===1){round=2;setter=1;startSet();$('again').textContent='New Code';buildPal();render()}else newGame()};
+$('ready').onclick=function(){hideCover();phase='guess';msg('Player '+(guesser()+1)+': crack the code! You have '+K.tries+' tries.');render()};
+$('hint').onclick=function(){if(hintUsed||over||phase!=='guess')return;hintIdx=Math.floor(Math.random()*K.len);hintUsed=true;msg('💡 Peg '+(hintIdx+1)+' of the code is '+CN[code[hintIdx]]+'!');tone(900,0,.1,'triangle',.2);render()};
+document.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key==='Backspace'||/^[1-7]$/.test(e.key)){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}if(e.key==='Enter')check();else if(e.key==='Backspace'&&cur.length)removeAt(cur.length-1);else if(/^[1-7]$/.test(e.key)&&+e.key<=K.n)addPeg(+e.key-1)});
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',o[0]);b.textContent=o[1];b.onclick=function(){set(o[0]);sv();newGame();stats()};$(id).appendChild(b)})}
+opt('gM',[['free','Free'],['daily','📅 Daily'],['time','⏱ Time'],['two','👥 2 Players']],function(v){d.mode=v});opt('gL',[['easy','Easy'],['normal','Normal'],['hard','Hard']],function(v){d.level=v});opt('gY',[['on','On'],['off','Off']],function(v){d.sym=v==='on'});opt('gS',[['on','On'],['off','Off']],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){ask2('Reset your saved records?',function(){d.played=0;d.won=0;d.streak=0;d.maxStreak=0;d.best={easy:0,normal:0,hard:0};d.bestTime=0;d.tw=[0,0];d.dstreak={last:'',n:0};sv();stats();msg('Records reset.')})};
+stats();newGame();
+
+</script></body></html>

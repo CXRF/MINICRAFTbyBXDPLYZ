@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Cookie Bakery</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;background:#5d3a1a;color:#fff;font-family:system-ui,Arial,sans-serif;overflow-x:hidden}
+h1{margin:0 0 8px;font-size:28px;text-align:center}
+.b{padding:11px 18px;font-size:17px;border:none;border-radius:12px;background:#37474f;color:#fff;cursor:pointer;margin:4px;font-family:inherit}
+.b.main{background:#ffb74d;color:#10202a;font-weight:bold}
+.b:disabled{opacity:.45}
+.row{margin:6px 0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.lb{font-size:14px;color:#9ab;margin-right:6px}
+.sg{min-width:44px;padding:8px 10px;font-size:15px;border:2px solid #ffb74d;background:transparent;color:#ffb74d;cursor:pointer;margin:0 -1px;font-family:inherit}
+.sg.on{background:#ffb74d;color:#10202a}
+#msg{min-height:26px;font-size:17px;text-align:center;margin:6px 0;max-width:420px}
+.stats{font-size:15px;color:#cfd8dc;text-align:center;line-height:1.6;margin:8px 0;white-space:pre-line}
+details{max-width:420px;width:92vw;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 14px;margin:10px 0;font-size:14px;line-height:1.5}
+summary{cursor:pointer;font-weight:bold}
+a{color:#9ad}
+
+#top{text-align:center;margin:4px 0}#cnt{font-size:44px;font-weight:bold;text-shadow:0 3px 0 rgba(0,0,0,.3)}#cps{font-size:15px;color:#ffe0b2}
+#stage{position:relative;width:min(92vw,360px);height:260px;display:flex;align-items:center;justify-content:center}
+#cookie{font-size:170px;line-height:1;background:none;border:none;cursor:pointer;transition:transform .06s;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));padding:0;user-select:none;-webkit-user-select:none;touch-action:manipulation}#cookie:active,#cookie.pop{transform:scale(.92)}
+#cookie.frenzy{filter:drop-shadow(0 0 22px #ffd54f) drop-shadow(0 8px 10px rgba(0,0,0,.45))}
+#floaters{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden}.fl{position:absolute;font-weight:bold;font-size:22px;color:#fff;text-shadow:0 2px 0 #000;animation:flup 1s ease-out forwards}@keyframes flup{to{transform:translateY(-90px);opacity:0}}
+#gold{position:absolute;font-size:54px;background:none;border:none;cursor:pointer;animation:gl .8s ease-in-out infinite alternate;filter:drop-shadow(0 0 14px #ffd54f) hue-rotate(-20deg) saturate(2) brightness(1.3);z-index:3}@keyframes gl{from{transform:scale(1) rotate(-8deg)}to{transform:scale(1.2) rotate(8deg)}}
+#shop{width:min(94vw,420px);display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.bd{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.1);border:2px solid transparent;cursor:pointer;color:#fff;font-family:inherit;text-align:left;font-size:15px;width:100%}.bd .ic{font-size:30px;width:38px;text-align:center}.bd .nm{flex:1;line-height:1.25}.bd .nm small{display:block;color:#cfd8dc;font-size:12px}.bd .co{font-weight:bold;white-space:nowrap}
+.bd.can{border-color:#ffb74d;background:rgba(255,183,77,.18)}.bd.up{border-style:dashed}.bd .own{font-size:20px;font-weight:bold;min-width:30px;text-align:right;color:#ffe0b2}
+
+#dlg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:200}.dbox{background:#1f2a3a;color:#fff;border-radius:16px;padding:22px 20px;max-width:310px;text-align:center;font-size:19px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.6)}.dr{display:flex;gap:10px;justify-content:center;margin-top:16px}
+</style></head><body>
+<h1>🍪 Cookie Bakery</h1>
+<div id="top"><div id="cnt">0</div><div id="cps">0 cookies per second</div></div>
+<div id="stage"><button id="cookie" aria-label="Big cookie">🍪</button><div id="floaters"></div><button id="gold" style="display:none">🍪</button></div>
+<div id="msg">Tap the big cookie to start baking!</div>
+<div class="row"><span class="lb">Buy</span><span id="gQ"></span></div>
+<div id="shop"></div>
+<div class="row"><span class="lb">Sound</span><span id="gS"></span></div>
+<div class="row"><span class="lb">Cookie</span></div><div id="cskins" class="row"></div>
+<div id="prest" style="width:min(94vw,420px);background:rgba(255,215,64,.12);border:2px solid rgba(255,215,64,.4);border-radius:14px;padding:10px 14px;margin:8px 0;text-align:center"><div id="prestTxt" style="white-space:pre-line;font-size:14px;line-height:1.5"></div><button class="b main" id="presBtn" style="margin-top:6px">🌟 Start a Super Bakery</button></div>
+<details id="achBox"><summary id="achSum">🏆 Achievements</summary><div id="achList"></div></details>
+<div class="stats" id="stats"></div>
+<div class="row"><button class="b" id="clr">Start Over</button></div>
+<details><summary>How to play</summary><ul style="padding-left:18px;margin:6px 0">
+<li>Tap the big cookie to bake cookies.</li>
+<li>Own 10, 25, 50 and 100 of the same helper and they all bake twice as fast each time!</li>
+<li>Choose Buy 1, 10, 100 or Max to buy lots at once.</li>
+<li>Spend cookies on helpers. They bake cookies for you, even when you aren't tapping!</li>
+<li>Buy upgrades to make every tap and every helper stronger.</li>
+<li>🌟 Super Bakery: once you have baked a million cookies, you can start over with Super Sprinkles. Each one makes everything bake 10% more forever!</li>
+<li>🏆 Earn achievements to unlock new cookie looks (donut, cupcake and more).</li>
+<li>Watch for a Golden Cookie. Tap it fast for a big surprise.</li>
+<li>Your bakery saves by itself. When you come back, your helpers will have baked while you were away (up to 2 hours).</li></ul></details>
+<p><a href="hub.html">Back to hub</a></p>
+<script>
+
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));if(v&&typeof v==='object')return Object.assign({},def,v)}catch(e){}return def}
+function sv(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function $(i){return document.getElementById(i)}
+var ac=null;
+function tone(f,t,dur,ty,v){if(!d.snd)return;try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type=ty||'triangle';o.frequency.value=f;var t0=ac.currentTime+t;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v||0.2,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+dur+0.05)}catch(e){}}
+function msg(t){$('msg').textContent=t}
+function today(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+function hashS(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+function ask2(text,yes,no){var o=document.createElement('div');o.id='dlg';o.innerHTML='<div class="dbox"><div class="dt"></div><div class="dr"><button class="b main" id="dy">Yes</button><button class="b" id="dn">No</button></div></div>';o.querySelector('.dt').textContent=text;document.body.appendChild(o);function close(){if(o.parentNode)o.parentNode.removeChild(o)}o.querySelector('#dy').onclick=function(){close();yes()};o.querySelector('#dn').onclick=function(){close();if(no)no()}}
+
+var KEY='cookiebakery_v1',d=ld(KEY,{c:0,total:0,clicks:0,b:[0,0,0,0,0,0],up:[],gold:0,snd:true,last:0,best:0,ach:{},spr:0,resets:0,life:0,skin:0,fren:0});
+if(!Array.isArray(d.b)||d.b.length!==6)d.b=[0,0,0,0,0,0];if(!Array.isArray(d.up))d.up=[];if(!d.ach||typeof d.ach!=='object')d.ach={};if(!(d.life>=d.total))d.life=d.total;if(!(d.skin>=0&&d.skin<7))d.skin=0;
+var BLD=[{n:'Helper',ic:'🧒',base:15,cps:.2,d:'A little helper who pokes the dough.'},{n:'Grandma',ic:'👵',base:100,cps:1.2,d:'Bakes with love, and a secret recipe.'},{n:'Oven',ic:'🔥',base:1100,cps:8,d:'Bakes a whole tray at a time.'},{n:'Factory',ic:'🏭',base:12000,cps:50,d:'Conveyor belts full of cookies.'},{n:'Rocket Kitchen',ic:'🚀',base:140000,cps:300,d:'Bakes cookies in space.'},{n:'Time Machine',ic:'⏳',base:1800000,cps:2000,d:'Bakes yesterday\'s cookies today.'}];
+var UPS=[{id:'t1',n:'Strong Fingers',ic:'👆',cost:100,d:'Tapping gives x2',tap:2},{id:'t2',n:'Golden Gloves',ic:'🧤',cost:900,d:'Tapping gives x2',tap:2},{id:'t3',n:'Super Rolling Pin',ic:'🪄',cost:12000,d:'Tapping gives x2',tap:2},{id:'t4',n:'Cookie Magic',ic:'✨',cost:250000,d:'Tapping gives x3',tap:3},
+ {id:'h1',n:'Tasty Sprinkles',ic:'🌈',cost:1500,d:'Helpers bake x2',b:0,m:2},{id:'g1',n:'Secret Recipe',ic:'📜',cost:8000,d:'Grandmas bake x2',b:1,m:2},{id:'o1',n:'Hot Hot Ovens',ic:'♨️',cost:60000,d:'Ovens bake x2',b:2,m:2},{id:'f1',n:'Robot Arms',ic:'🦾',cost:700000,d:'Factories bake x2',b:3,m:2},
+ {id:'a1',n:'Everything Sprinkles',ic:'🎉',cost:2500000,d:'ALL helpers bake x1.5',all:1.5}];
+var buyQ=1,frenzyT=0,frenzyM=1,lastSave=0,goldT=30+Math.random()*40,goldLeft=0;
+function fmt(n){if(n<1000)return (n<10&&n%1?n.toFixed(1):Math.floor(n)).toString();var u=['K','M','B','T','Qa'],i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++}return (n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+u[i]}
+function cost(i,k){var c=0,n=d.b[i];for(var j=0;j<k;j++)c+=Math.ceil(BLD[i].base*Math.pow(1.15,n+j));return c}
+function has(id){return d.up.indexOf(id)>-1}
+function mile(i){var m=1;[10,25,50,100].forEach(function(t){if(d.b[i]>=t)m*=2});return m}
+function bmult(i){var m=mile(i);UPS.forEach(function(u){if(has(u.id)){if(u.b===i)m*=u.m;if(u.all)m*=u.all}});return m}
+function smult(){return 1+.1*d.spr}
+function cpsBase(){var s=0;BLD.forEach(function(b,i){s+=d.b[i]*b.cps*bmult(i)});return s*smult()}
+function tapPower(){var p=1;UPS.forEach(function(u){if(has(u.id)&&u.tap)p*=u.tap});return p*smult()+cpsBase()*.01}
+function cps(){return cpsBase()*frenzyM}
+function bake(n){d.c+=n;d.total+=n;d.life+=n}
+function float(txt,x,y,col){var f=document.createElement('div');f.className='fl';f.textContent=txt;f.style.left=x+'px';f.style.top=y+'px';if(col)f.style.color=col;$('floaters').appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},1000)}
+function tap(e){var p=tapPower()*(frenzyT>0?frenzyM:1);bake(p);d.clicks++;var r=$('stage').getBoundingClientRect(),x=(e&&e.clientX?e.clientX-r.left:r.width/2)-10,y=(e&&e.clientY?e.clientY-r.top:r.height/2)-30;float('+'+fmt(p),x+Math.random()*30-15,y);tone(380+Math.random()*120,0,.05,'triangle',.12);$('cookie').classList.add('pop');setTimeout(function(){$('cookie').classList.remove('pop')},60);milestones();render()}
+var MS=[100,1000,10000,100000,1000000,1e7,1e8,1e9],msDone={};
+var TITLES=['Cookie Beginner','Little Baker','Busy Baker','Cookie Chef','Master Baker','Cookie Tycoon','Cookie Legend','Cookie Galaxy','Cookie God'];
+function title(){var i=0;MS.forEach(function(m,k){if(d.life>=m)i=k+1});return TITLES[i]}
+function milestones(){MS.forEach(function(m,k){if(d.life>=m&&!msDone[m]){msDone[m]=1;if(d.best<k+1){d.best=k+1;confetti();msg('🎉 You are now a '+TITLES[k+1]+'! ('+fmt(m)+' cookies baked)');[523,659,784,1047].forEach(function(f,i){tone(f,i*.1,.2,'triangle')})}}})}
+function confetti(){var r=$('stage').getBoundingClientRect();for(var i=0;i<24;i++)(function(i){setTimeout(function(){float(['🍪','⭐','✨','🎉'][i%4],Math.random()*r.width,Math.random()*60+20)},i*30)})(i)}
+function qty(i){if(buyQ!=='max')return buyQ;var k=0,c=0,n=d.b[i];while(k<500){var nc=Math.ceil(BLD[i].base*Math.pow(1.15,n+k));if(c+nc>d.c)break;c+=nc;k++}return Math.max(1,k)}
+function buy(i){var k=qty(i),c=cost(i,k),before=mile(i);if(d.c<c){msg('Not enough cookies yet! You need '+fmt(c)+'.');tone(200,0,.1,'sawtooth',.1);return}d.c-=c;d.b[i]+=k;tone(600,0,.08,'square',.15);tone(800,.06,.1,'square',.15);msg(BLD[i].ic+' You now have '+d.b[i]+' '+BLD[i].n+(d.b[i]>1?'s':'')+'!');if(mile(i)>before){msg('🎉 '+d.b[i]+' '+BLD[i].n+'s! They all bake twice as fast now!');confetti();[523,659,784].forEach(function(f,j){tone(f,j*.1,.2,'triangle')})}render()}
+function buyUp(u){if(has(u.id))return;if(d.c<u.cost){msg('Not enough cookies yet! You need '+fmt(u.cost)+'.');tone(200,0,.1,'sawtooth',.1);return}d.c-=u.cost;d.up.push(u.id);tone(700,0,.1,'triangle',.2);tone(1000,.1,.15,'triangle',.2);msg(u.ic+' '+u.n+' unlocked! '+u.d);build();render()}
+var shopSig='';
+function visible(){var v=[];UPS.forEach(function(u){if(!has(u.id)&&d.total>=u.cost*.4)v.push('u'+u.id)});BLD.forEach(function(b,i){if(i===0||d.total>=b.base*.5||d.b[i]>0)v.push('b'+i)});return v.join(',')}
+function build(){var S=$('shop');shopSig=visible();S.innerHTML='';
+ UPS.forEach(function(u){if(has(u.id)||d.total<u.cost*.4)return;var b=document.createElement('button');b.className='bd up';b.id='u_'+u.id;b.innerHTML='<span class="ic">'+u.ic+'</span><span class="nm"><b>'+u.n+'</b><small>'+u.d+'</small></span><span class="co">🍪 '+fmt(u.cost)+'</span>';b.onclick=function(){buyUp(u)};S.appendChild(b)});
+ BLD.forEach(function(bl,i){if(!(i===0||d.total>=bl.base*.5||d.b[i]>0))return;var b=document.createElement('button');b.className='bd';b.id='b_'+i;b.innerHTML='<span class="ic">'+bl.ic+'</span><span class="nm"><b>'+bl.n+'</b><small id="bs_'+i+'"></small></span><span class="co" id="bc_'+i+'"></span><span class="own" id="bo_'+i+'"></span>';b.onclick=function(){buy(i)};S.appendChild(b)})}
+function setT(id,t){var e=$(id);if(e&&e._t!==t){e._t=t;e.textContent=t}}
+function setC(id,c){var e=$(id);if(e&&e._c!==c){e._c=c;e.className=c}}
+function render(){if(visible()!==shopSig)build();setT('cnt',fmt(Math.floor(d.c))+' 🍪');var c=cps();setT('cps',fmt(c)+' cookies per second'+(frenzyT>0?'  🔥 FRENZY x'+frenzyM+' ('+Math.ceil(frenzyT)+'s)':''));setC('cookie',frenzyT>0?'frenzy':'');
+ BLD.forEach(function(bl,i){if(!$('b_'+i))return;var k=qty(i),co=cost(i,k),nx=[10,25,50,100].filter(function(t){return d.b[i]<t})[0];setC('b_'+i,'bd'+(d.c>=co?' can':''));setT('bs_'+i,bl.d+' ('+fmt(bl.cps*bmult(i))+'/s each'+(mile(i)>1?', x'+mile(i)+' bonus':'')+(nx?'; x2 at '+nx:'')+')');setT('bc_'+i,'🍪 '+fmt(co)+(k>1?' (x'+k+')':''));setT('bo_'+i,String(d.b[i]))});
+ UPS.forEach(function(u){if($('u_'+u.id))setC('u_'+u.id,'bd up'+(d.c>=u.cost?' can':''))});
+ setT('stats','Rank: '+title()+'\nBaked this bakery: '+fmt(d.total)+'   All time: '+fmt(d.life)+'\nTaps: '+d.clicks+'   Golden cookies: '+d.gold+'   Super Bakeries: '+d.resets);
+ [['gQ',buyQ],['gS',d.snd?'on':'off']].forEach(function(p){Array.prototype.forEach.call($(p[0]).children,function(b){var cl='sg'+(b.getAttribute('data-v')===String(p[1])?' on':'');if(b.className!==cl)b.className=cl})});
+ var tt='🍪 '+fmt(Math.floor(d.c))+' - Cookie Bakery';if(document.title!==tt)document.title=tt}
+function spawnGold(){var g=$('gold'),r=$('stage').getBoundingClientRect();g.style.left=(20+Math.random()*(r.width-100))+'px';g.style.top=(10+Math.random()*(r.height-80))+'px';g.style.display='';goldLeft=9;tone(1200,0,.1,'triangle',.15);tone(1600,.1,.12,'triangle',.15)}
+$('gold').onclick=function(){$('gold').style.display='none';goldLeft=0;d.gold++;var r=Math.random();
+ if(r<.45){var n=Math.max(13,Math.min(d.c*.15,cps()*900));bake(n);msg('🍀 Lucky! You got '+fmt(n)+' free cookies!')}else if(r<.85){d.fren++;frenzyT=20;frenzyM=7;msg('🔥 Cookie Frenzy! Everything bakes x7 for 20 seconds!')}else{var m=cps()*60+100;bake(m);msg('🎁 Jackpot! A whole minute of baking: '+fmt(m)+' cookies!')}confetti();[784,988,1175,1568].forEach(function(f,i){tone(f,i*.08,.2,'triangle',.2)});render()};
+
+var ACH=[{id:'first',ic:'🍪',n:'First Bite',d:'Bake your first cookie',t:function(){return d.life>=1}},{id:'a100',ic:'💯',n:'Hundred Club',d:'Bake 100 cookies in total',t:function(){return d.life>=100}},{id:'a1k',ic:'🥉',n:'Cookie Thousand',d:'Bake 1,000 cookies in total',t:function(){return d.life>=1e3}},{id:'a100k',ic:'🥈',n:'Cookie Hundred-Thousand',d:'Bake 100,000 cookies in total',t:function(){return d.life>=1e5}},{id:'a1m',ic:'🥇',n:'Cookie Millionaire',d:'Bake 1 million cookies in total',t:function(){return d.life>=1e6}},{id:'a1b',ic:'💎',n:'Cookie Billionaire',d:'Bake 1 billion cookies in total',t:function(){return d.life>=1e9}},
+ {id:'tap100',ic:'👆',n:'Finger Workout',d:'Tap the cookie 100 times',t:function(){return d.clicks>=100}},{id:'tap2k',ic:'🦾',n:'Super Tapper',d:'Tap the cookie 2,000 times',t:function(){return d.clicks>=2000}},
+ {id:'gold1',ic:'✨',n:'Lucky Find',d:'Tap a Golden Cookie',t:function(){return d.gold>=1}},{id:'gold10',ic:'🌟',n:'Gold Rush',d:'Tap 10 Golden Cookies',t:function(){return d.gold>=10}},{id:'fren',ic:'🔥',n:'Frenzy Time',d:'Start a Cookie Frenzy',t:function(){return d.fren>=1}},
+ {id:'b10',ic:'🧒',n:'Helper Squad',d:'Own 10 Helpers',t:function(){return d.b[0]>=10}},{id:'g25',ic:'👵',n:'Grandma Club',d:'Own 25 Grandmas',t:function(){return d.b[1]>=25}},{id:'allb',ic:'🏭',n:'Full Bakery',d:'Own at least one of every helper',t:function(){return d.b.every(function(x){return x>=1})}},
+ {id:'up5',ic:'🛒',n:'Smart Shopper',d:'Buy 5 upgrades',t:function(){return d.up.length>=5}},{id:'upall',ic:'🧠',n:'Upgrade Master',d:'Buy every upgrade',t:function(){return d.up.length>=UPS.length}},
+ {id:'super',ic:'🌟',n:'Super Baker',d:'Make your first Super Bakery',t:function(){return d.resets>=1}},{id:'spr10',ic:'🌈',n:'Sprinkle King',d:'Have 10 Super Sprinkles',t:function(){return d.spr>=10}}];
+var SKINS=[{e:'🍪',n:'Classic',a:null},{e:'🍩',n:'Donut',a:'a1k'},{e:'🧁',n:'Cupcake',a:'a100k'},{e:'🥠',n:'Fortune',a:'a1m'},{e:'🍰',n:'Cake',a:'super'},{e:'🌟',n:'Star',a:'a1b'},{e:'🍕',n:'Pizza',a:'allb'}];
+function achName(id){for(var i=0;i<ACH.length;i++)if(ACH[i].id===id)return ACH[i].n;return id}
+var achSig='';
+function checkAch(){var got=false;ACH.forEach(function(a){if(!d.ach[a.id]&&a.t()){d.ach[a.id]=1;got=true;msg('🏆 Achievement: '+a.ic+' '+a.n+'!');confetti();[659,784,988,1319].forEach(function(f,i){tone(f,i*.09,.18,'triangle',.2)})}});if(got){sv();buildAch();buildSkins()}}
+function buildAch(){var n=0,h='';ACH.forEach(function(a){var ok=d.ach[a.id];if(ok)n++;h+='<div style="padding:4px 0;opacity:'+(ok?1:.5)+'">'+(ok?a.ic:'🔒')+' <b>'+a.n+'</b> <small style="color:#cfd8dc">- '+a.d+'</small></div>'});$('achSum').textContent='🏆 Achievements ('+n+'/'+ACH.length+')';$('achList').innerHTML=h}
+function buildSkins(){var B=$('cskins');B.innerHTML='';SKINS.forEach(function(s,i){var ok=!s.a||d.ach[s.a],b=document.createElement('button');b.className='sg'+(d.skin===i?' on':'');b.style.cssText='font-size:22px;padding:6px 10px;'+(ok?'':'opacity:.5');b.textContent=ok?s.e:'🔒';b.title=ok?s.n:'Unlock: '+achName(s.a);b.onclick=function(){if(ok){d.skin=i;sv();buildSkins();render()}else msg('🔒 '+s.n+' cookie: earn the "'+achName(s.a)+'" achievement to unlock it!')};B.appendChild(b)});$('cookie').textContent=SKINS[d.skin].e}
+function sprGain(){return Math.floor(Math.sqrt(d.total/1e6))}
+function renderPrest(){var g=sprGain();setT('prestTxt','🌟 Super Sprinkles: '+d.spr+' (+'+Math.round(d.spr*10)+'% to everything)\n'+(d.total>=1e6?'Starting a Super Bakery now would give you '+g+' more!':'Bake 1 million cookies in one bakery to unlock the Super Bakery.'));$('presBtn').disabled=g<1}
+$('presBtn').onclick=function(){var g=sprGain();if(g<1)return;ask2('Start a Super Bakery? You will lose your cookies, helpers and upgrades, but you get '+g+' Super Sprinkles. Each one makes everything bake 10% more, forever!',function(){d.spr+=g;d.resets++;d.c=0;d.total=0;d.b=[0,0,0,0,0,0];d.up=[];frenzyT=0;frenzyM=1;sv();build();render();checkAch();msg('🌟 Super Bakery! You now have '+d.spr+' Super Sprinkles.');confetti()})};
+
+var lastT=Date.now();
+setInterval(function(){var now=Date.now(),dt=Math.min(1,(now-lastT)/1000);lastT=now;if(frenzyT>0){frenzyT-=dt;if(frenzyT<=0){frenzyT=0;frenzyM=1;msg('The frenzy ended. Nice baking!')}}
+ var c=cps()*dt;if(c>0)bake(c);goldT-=dt;if(goldT<=0&&goldLeft<=0){spawnGold();goldT=45+Math.random()*60}if(goldLeft>0){goldLeft-=dt;if(goldLeft<=0)$('gold').style.display='none'}
+ milestones();render();renderPrest();if(now-lastSave>4000){lastSave=now;save()}},100);setInterval(checkAch,1000);
+function save(){d.last=Date.now();sv()}
+document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
+$('cookie').addEventListener('pointerdown',function(e){e.preventDefault();tap(e)});$('cookie').addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();tap(null)}});
+function opt(id,list,set){list.forEach(function(o){var b=document.createElement('button');b.className='sg';b.setAttribute('data-v',String(o[0]));b.textContent=o[1];b.onclick=function(){set(o[0]);sv();render()};$(id).appendChild(b)})}
+opt('gQ',[[1,'1'],[10,'10'],[100,'100'],['max','Max']],function(v){buyQ=v==='max'?'max':+v});opt('gS',[['on','On'],['off','Off']],function(v){d.snd=v==='on'});
+$('clr').onclick=function(){ask2('Start over with a brand new bakery? You will lose all your cookies.',function(){d.c=0;d.total=0;d.life=0;d.clicks=0;d.b=[0,0,0,0,0,0];d.up=[];d.gold=0;d.best=0;d.ach={};d.spr=0;d.resets=0;d.skin=0;d.fren=0;msDone={};sv();build();buildAch();buildSkins();render();msg('A fresh new bakery! Tap the cookie!')})};
+(function(){if(d.last&&cpsBase()>0){var secs=Math.min(7200,(Date.now()-d.last)/1000);if(secs>60){var g=cpsBase()*secs*.5;bake(g);setTimeout(function(){msg('☀️ Welcome back! Your helpers baked '+fmt(g)+' cookies while you were away!')},300)}}MS.forEach(function(m){if(d.life>=m)msDone[m]=1})})();
+build();buildAch();buildSkins();render();renderPrest();
+
+</script></body></html>
