@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en"><head><script>(function(){var ok=true;try{window.localStorage.getItem('x')}catch(e){ok=false}if(!ok){var m={};var s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BOXEDPLAYZ's Arcade</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 20% 0,#2b3f2b,#141c14 70%);color:#fff;font-family:system-ui,sans-serif}
+header{text-align:center;padding:28px 16px 8px}
+h1{margin:0;font-size:34px;letter-spacing:1px}
+header p{margin:6px 0 0;opacity:.7}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:900px;margin:18px auto;padding:0 16px 40px}
+.card{display:flex;flex-direction:column;border-radius:18px;overflow:hidden;background:#222d33;box-shadow:0 6px 18px rgba(0,0,0,.35);text-decoration:none;color:inherit;transition:transform .15s}
+.card:active{transform:scale(.98)}
+@media(hover:hover){.card:hover{transform:translateY(-4px)}}
+.art{height:130px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative}
+.art .badge{position:absolute;top:10px;right:10px;font-size:12px;background:rgba(0,0,0,.45);padding:4px 9px;border-radius:99px}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{margin:0;font-size:22px}
+.body p{margin:0;font-size:14px;line-height:1.4;opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{font-size:12px;background:#37474f;padding:3px 8px;border-radius:99px}
+.stats{font-size:13px;background:#1a2328;border-radius:10px;padding:8px 10px;line-height:1.5}
+.play{margin-top:auto;text-align:center;background:#4caf50;border-radius:12px;padding:11px;font-weight:bold;font-size:16px}
+.card.soon{opacity:.55;pointer-events:none}.card.soon .play{background:#455a64}
+</style></head><body>
+<header><h1>🎮 BOXEDPLAYZ's Arcade</h1><p>Pick something to play</p></header>
+<div style="display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:flex-start;margin:14px auto 6px;padding:0 16px">
+  <div style="text-align:center"><img src="qr.jpg" alt="QR code" style="width:150px;height:150px;border-radius:12px;background:#fff;padding:6px;object-fit:contain"><div style="font-size:13px;opacity:.8;margin-top:6px">Scan to play on your phone</div></div>
+  <div style="text-align:center"><img src="qr2.png" alt="Second QR code" style="width:150px;height:150px;border-radius:12px;background:#fff;padding:6px;object-fit:contain"><div style="font-size:13px;opacity:.8;margin-top:6px">Scan this one too</div></div>
+</div>
+
+<div id="grid"></div>
+<script>
+// Edit this list to add games. "url" is where each game lives on your site.
+const GAMES=[
+  {id:'minicraft',title:'Minicraft',icon:'⛏️',bg:'linear-gradient(135deg,#5d4037,#2e7d32)',url:'/',
+   desc:'Mine, build and survive in a tiny blocky world.',tags:['Sandbox','Multiplayer']},
+  {id:'snake',title:'Snake',icon:'🐍',bg:'linear-gradient(135deg,#2e7d32,#1565c0)',url:'/snake/',
+   desc:'Phone-friendly Snake with 23 modes, a daily challenge, and hats and skins.',tags:['23 modes','Daily challenge','Skins']},
+  {id:'coinflip',title:'Coin Flip',icon:'🪙',bg:'linear-gradient(135deg,#b8860b,#3b3a1f)',url:'/coinflip.html',
+   desc:'Call heads or tails and flip a 3D gold coin. Keep a win streak going.',tags:['Quick','Win streak']},
+  {id:'dice',title:'Dice Roller',icon:'🎲',bg:'linear-gradient(135deg,#c62828,#4a2a2a)',url:'/diceroller.html',
+   desc:'Roll up to 50 real 3D dice, play the computer, or play a full 13-round game of Yahtzee.',tags:['Up to 50 dice','vs Computer','Yahtzee']},
+  {id:'fusion',title:'Fusion Craft',icon:'🧪',bg:'linear-gradient(135deg,#6a1b9a,#1565c0)',url:'/fusioncraft/',
+   desc:'Combine elements to discover new ones. The recipes never run out.',tags:['Endless','Discovery']},
+  {id:'tictactoe',title:'Tic Tac Toe',icon:'❌',bg:'linear-gradient(135deg,#0277bd,#ef6c00)',url:'/tictactoe.html',
+   desc:'Play the computer or a friend. Easy or hard, with best-of series.',tags:['1-2 Players','Best-of series']},
+  {id:'rps',title:'Rock Paper Scissors',icon:'✌️',bg:'linear-gradient(135deg,#6a1b9a,#ad1457)',url:'/rockpaperscissors.html',
+   desc:'Classic or Lizard Spock against a computer that learns your moves.',tags:['Lizard Spock','Smart AI','Best-of series']},
+  {id:'hilo',title:'Higher or Lower',icon:'🃏',bg:'linear-gradient(135deg,#0f5a3a,#1b8a5a)',url:'/higherlower.html',
+   desc:'Guess if the next card is higher or lower. How long can your streak go?',tags:['Cards','Streak']},
+  {id:'numguess',title:'Number Guess',icon:'🔢',bg:'linear-gradient(135deg,#1565c0,#0a1f3a)',url:'/numberguess.html',
+   desc:'Find the secret number in as few guesses as you can. Three ranges.',tags:['Quick','Best score']},
+  {id:'reaction',title:'Reaction Test',icon:'⚡',bg:'linear-gradient(135deg,#e53935,#4a1414)',url:'/reactiontest.html',
+   desc:'Wait for green, then tap. How fast are your reflexes?',tags:['Reflexes','Milliseconds']},
+  {id:'cps',title:'Click Speed Test',icon:'👆',bg:'linear-gradient(135deg,#43a047,#12301a)',url:'/clickspeed.html',
+   desc:'Tap as fast as you can for 5, 10 or 30 seconds and get your CPS.',tags:['5/10/30 sec','CPS']},
+  {id:'simon',title:'Simon Says',icon:'🎵',bg:'linear-gradient(135deg,#7e57c2,#1f1440)',url:'/simonsays.html',
+   desc:'Watch the colors and sounds, then repeat the pattern. It keeps growing.',tags:['Memory','Sounds']},
+  {id:'whack',title:'Whack-a-Mole',icon:'🔨',bg:'linear-gradient(135deg,#8d6e63,#2b1a0e)',url:'/whackamole.html',
+   desc:'Smack the moles before they hide, but watch out for bombs!',tags:['30 seconds','Reflexes']},
+  {id:'memory',title:'Memory Match',icon:'🃏',bg:'linear-gradient(135deg,#26a69a,#0b2a33)',url:'/memorymatch.html',
+   desc:'Flip the cards and find all the matching pairs.',tags:['3 sizes','Memory']},
+  {id:'hangman',title:'Hangman',icon:'🔤',bg:'linear-gradient(135deg,#ab47bc,#1c1030)',url:'/hangman.html',
+   desc:'Guess the secret word one letter at a time. Solo or 2 players.',tags:['Words','1-2 players']},
+  {id:'connect4',title:'Connect 4',icon:'🔴',bg:'linear-gradient(135deg,#1e88e5,#0a1233)',url:'/connect4.html',
+   desc:'Drop discs and get four in a row. Play the computer or a friend.',tags:['Strategy','1-2 players']},
+  {id:'colormatch',title:'Color Match',icon:'🎨',bg:'linear-gradient(135deg,#ec407a,#2a0f3a)',url:'/colormatch.html',
+   desc:'Tap the color of the paint, not the word. Trickier than it sounds!',tags:['30 seconds','Brain teaser']},
+  {id:'typing',title:'Typing Speed Test',icon:'⌨️',bg:'linear-gradient(135deg,#29b6f6,#0b2236)',url:'/typingtest.html',
+   desc:'Type the sentences as fast as you can and get your WPM.',tags:['WPM','Accuracy']},
+  {id:'tapcolor',title:'Tap the Color',icon:'🌈',bg:'linear-gradient(135deg,#7e57c2,#12183a)',url:'/tapcolor.html',
+   desc:'Find the one tile with a different shade. It gets harder each round.',tags:['30 seconds','Eyesight']},
+  {id:'calc',title:'Calculator',icon:'🧮',bg:'linear-gradient(135deg,#ff9800,#2a2f3a)',url:'/calculator.html',
+   desc:'Basic and scientific calculator with memory, history and a tip calculator.',tags:['Tool','Math','Tip']},
+  {id:'mathsprint',title:'Math Sprint',icon:'➕',bg:'linear-gradient(135deg,#26a69a,#0f2a24)',url:'/mathsprint.html',
+   desc:'Answer as many math questions as you can in 30 seconds. Three levels.',tags:['30 seconds','Brain','3 levels']},
+  {id:'wordscramble',title:'Word Scramble',icon:'🔠',bg:'linear-gradient(135deg,#ff7043,#3a2a1b)',url:'/wordscramble.html',
+   desc:'Unscramble the letters to make words. Use hints, but watch the clock.',tags:['60 seconds','Words','Hints']},
+  {id:'pong',title:'Pong',icon:'🏓',bg:'linear-gradient(135deg,#42a5f5,#0b1320)',url:'/pong.html',
+   desc:'Classic paddle and ball. Play the computer or a friend. First to 7 wins.',tags:['1-2 Players','Classic']},
+  {id:'drawpad',title:'Draw Pad',icon:'🖍️',bg:'linear-gradient(135deg,#ab47bc,#2a1b3a)',url:'/drawpad.html',
+   desc:'Draw with colors, an eraser and a paint bucket. Save your picture.',tags:['Creative','Save pictures']},
+  {id:'g2048',title:'2048',icon:'🔢',bg:'linear-gradient(135deg,#f59563,#3a3020)',url:'/game2048.html',
+   desc:'Slide and merge the tiles. Pick your goal tile, use undo and hints, replay your best game, or duel a friend.',tags:['Puzzle','1-2 Players','Replay']},
+  {id:'mines',title:'Minesweeper',icon:'💣',bg:'linear-gradient(135deg,#26c6da,#1f3a4a)',url:'/minesweeper.html',
+   desc:'Clear the board without touching a mine. Hints, undo, a helper robot, custom boards and a daily puzzle.',tags:['Puzzle','Daily','Auto-solve']},
+  {id:'flappy',title:'Flappy Tap',icon:'🐦',bg:'linear-gradient(135deg,#4fc3f7,#1b3a4a)',url:'/flappytap.html',
+   desc:'Tap to flap through tricky pipes. Collect coins, dress up your bird, add trails, take the daily challenge, or race a friend.',tags:['Reflexes','Daily','1-2 Players']},
+  {id:'bricks',title:'Brick Breaker',icon:'🧱',bg:'linear-gradient(135deg,#ef5350,#3a1f2a)',url:'/brickbreaker.html',
+   desc:'Bounce the ball, smash bricks, beat the boss levels, catch power-ups, and build and share your own levels.',tags:['Arcade','Boss levels','Level editor']},
+  {id:'stopwatch',title:'Stopwatch & Timer',icon:'⏱️',bg:'linear-gradient(135deg,#1565c0,#00838f)',url:'stopwatch.html',
+   desc:'Stopwatch with laps, a countdown timer, and a Focus timer for studying.',tags:['Tool','Laps','Focus']},
+  {id:'slidepuzzle',title:'Slide Puzzle',icon:'🧩',bg:'linear-gradient(135deg,#ef6c00,#f9a825)',url:'slidepuzzle.html',
+   desc:'Slide the tiles into order. Numbers or pictures, 3x3 to 5x5.',tags:['Puzzle','Pictures']},
+  {id:'mazerunner',title:'Maze Runner',icon:'🌀',bg:'linear-gradient(135deg,#00695c,#26c6da)',url:'mazerunner.html',
+   desc:'Race through random mazes. Collect stars, try fog mode, and play the daily maze.',tags:['Maze','Daily','Fog']},
+  {id:'sudoku',title:'Sudoku',icon:'🔢',bg:'linear-gradient(135deg,#4527a0,#1e88e5)',url:'sudoku.html',
+   desc:'Classic Sudoku with notes, hints, undo and a daily puzzle.',tags:['Puzzle','Daily','Notes']},
+  {id:'pup',title:'Pup Puzzle',icon:'🐶',bg:'linear-gradient(135deg,#6d4c41,#43a047)',url:'pup.html',
+   desc:'Hide one dog in every color, row and column. No two dogs can touch!',tags:['Puzzle','Daily','Logic']},
+  {id:'shapesmash',title:'Shape Smash',icon:'💎',bg:'linear-gradient(135deg,#3949ab,#00acc1)',url:'shapesmash.html',
+   desc:'Drag shapes onto the grid and smash full rows and columns for combos.',tags:['Puzzle','Combos','Drag']},
+  {id:'lightsout',title:'Lights Out',icon:'💡',bg:'linear-gradient(135deg,#f9a825,#6a1b9a)',url:'lightsout.html',
+   desc:'Flip the lights to turn every one off. Four sizes, hints and a daily puzzle.',tags:['Puzzle','Daily','Hints']},
+  {id:'stacktower',title:'Stack Tower',icon:'🏗️',bg:'linear-gradient(135deg,#1565c0,#ff7043)',url:'stacktower.html',
+   desc:'Drop sliding blocks to build the tallest tower. Land it perfectly for combos.',tags:['Arcade','Timing','High score']},
+  {id:'checkers',title:'Checkers',icon:'🔴',bg:'linear-gradient(135deg,#b71c1c,#3e2723)',url:'checkers.html',
+   desc:'Classic Checkers with forced jumps and kings. Play the computer or a friend.',tags:['Board','1-2 Players','Strategy']},
+  {id:'chess',title:'Chess',icon:'♞',bg:'linear-gradient(135deg,#5d4037,#263238)',url:'chess.html',
+   desc:'Full Chess with a computer at three levels, hints, undo and 2-player mode.',tags:['Board','1-2 Players','Strategy']},
+  {id:'bumprace',title:'Bump Race',icon:'🎴',bg:'linear-gradient(135deg,#2e7d32,#f9a825)',url:'bumprace.html',
+   desc:'Draw cards, bump your rivals home and race your pawns to the finish.',tags:['Cards','Race','Up to 4']},
+  {id:'poprace',title:'Pop Race',icon:'🎲',bg:'linear-gradient(135deg,#1565c0,#e53935)',url:'poprace.html',
+   desc:'Pop the die, get a 6 to start, bump your rivals and race around the board.',tags:['Dice','Race','Up to 4']},
+  {id:'dominoes',title:'Dominoes',icon:'🁣',bg:'linear-gradient(135deg,#1b5e20,#4e342e)',url:'dominoes.html',
+   desc:'Play 1 to 3 computers or a friend. Hints, undo and falling-domino fun.',tags:['Board','1-2 Players','Hints']},
+  {id:'traindominoes',title:'Train Dominoes',icon:'🚂',bg:'linear-gradient(135deg,#2e7d32,#6d4c41)',url:'traindominoes.html',
+   desc:'Build your own domino train, use the shared one, and score the fewest points.',tags:['Board','1-4 Players','Strategy']},
+  {id:'mysteryfaces',title:'Mystery Faces',icon:'🕵️',bg:'linear-gradient(135deg,#1565c0,#6a1b9a)',url:'mysteryfaces.html',
+   desc:'Find the secret person with your own questions. 10, 24 or 50 people, a daily mystery and 2-player mode.',tags:['Guessing','Daily','2 Players']},
+  {id:'pipsquest',title:"Pip's Quest",icon:'🏃',bg:'linear-gradient(135deg,#2e7d32,#ffb74d)',url:'pipsquest.html',
+   desc:'50 levels, 10 worlds and 10 bosses. Collect gems, grab Star Power and take turns with a friend.',tags:['Platformer','50 levels','2 Players']},
+  {id:'roadhopper',title:'Road Hopper',icon:'🐸',bg:'linear-gradient(135deg,#558b2f,#455a64)',url:'roadhopper.html',
+   desc:'Hop across roads, rivers and rails through 4 worlds. Power-ups, a daily course and 2 players.',tags:['Arcade','Daily','2 Players']},
+  {id:'cookiebakery',title:'Cookie Bakery',icon:'🍪',bg:'linear-gradient(135deg,#8d5524,#ffb74d)',url:'cookiebakery.html',
+   desc:'Tap the giant cookie, hire helpers, earn achievements and start a Super Bakery. It keeps baking while you are away!',tags:['Idle','Achievements','Relaxing']},
+  {id:'fruitcatch',title:'Fruit Catch',icon:'🍎',bg:'linear-gradient(135deg,#e53935,#43a047)',url:'fruitcatch.html',
+   desc:'Slide the basket to catch fruit, dodge bombs, beat bosses, buy new baskets and play split-screen with a friend.',tags:['Arcade','Bosses','2 Players']},
+  {id:'wordguess',title:'Word Guess',icon:'🔤',bg:'linear-gradient(135deg,#2e7d32,#f9a825)',url:'wordguess.html',
+   desc:'Crack the secret word with green, yellow and gray clues. 4 to 6 letters, topics and a daily word.',tags:['Words','Daily','Puzzle']},
+  {id:'codebreaker',title:'Code Breaker',icon:'🔐',bg:'linear-gradient(135deg,#283593,#ff7043)',url:'codebreaker.html',
+   desc:'Crack the secret color code with black and white clue dots. Time Attack, a daily code and 2 players.',tags:['Logic','Daily','2 Players']},
+  {id:'hoopsjam',title:'Hoops Jam',icon:'🏀',bg:'linear-gradient(135deg,#ef6c00,#4e342e)',url:'hoopsjam.html',
+   desc:'Shoot hoops and race the clock for a high score.',tags:['Arcade','Sports']},
+  {id:'spaceshooter',title:'Space Shooter',icon:'🚀',bg:'linear-gradient(135deg,#1a237e,#000000)',url:'spaceshooter.html',
+   desc:'Blast waves of alien ships and dodge their fire.',tags:['Arcade','Shooter']},
+  {id:'blockstacker',title:'Block Stacker',icon:'🟦',bg:'linear-gradient(135deg,#00acc1,#4527a0)',url:'blockstacker.html',
+   desc:'Drop and rotate falling blocks to clear lines.',tags:['Puzzle','Arcade']},
+  {id:'asteroids',title:'Asteroids',icon:'☄️',bg:'linear-gradient(135deg,#37474f,#000000)',url:'asteroids.html',
+   desc:'Fly your ship and shatter the asteroids before they hit you.',tags:['Arcade','Classic']},
+  {id:'reversi',title:'Reversi',icon:'⚫',bg:'linear-gradient(135deg,#2e7d32,#1b1b1b)',url:'reversi.html',
+   desc:'Flank your opponent’s discs and flip the board your color.',tags:['Board','1-2 Players']},
+  {id:'battleship',title:'Battleship',icon:'🚢',bg:'linear-gradient(135deg,#1565c0,#0a1929)',url:'battleship.html',
+   desc:'Place your own fleet, then hunt down the enemy ships.',tags:['Board','1-2 Players','Strategy']},
+  {id:'mancala',title:'Mancala',icon:'🥜',bg:'linear-gradient(135deg,#8d6e63,#3e2723)',url:'mancala.html',
+   desc:'Sow the seeds and capture more than your rival.',tags:['Board','1-2 Players']},
+  {id:'airhockey',title:'Air Hockey',icon:'🏒',bg:'linear-gradient(135deg,#0288d1,#01579b)',url:'airhockey.html',
+   desc:'Slap the puck past the computer or a friend.',tags:['Arcade','1-2 Players']},
+  {id:'dinorunner',title:'Dino Runner',icon:'🦖',bg:'linear-gradient(135deg,#f9a825,#6d4c41)',url:'dinorunner.html',
+   desc:'Jump and duck your way across the desert.',tags:['Runner','High score']},
+  {id:'bubbleshooter',title:'Bubble Shooter',icon:'🫧',bg:'linear-gradient(135deg,#7e57c2,#00acc1)',url:'bubbleshooter.html',
+   desc:'Aim, shoot and pop groups of matching bubbles.',tags:['Puzzle','Arcade']},
+  {id:'gemmatch',title:'Gem Match',icon:'💎',bg:'linear-gradient(135deg,#d81b60,#4a148c)',url:'gemmatch.html',
+   desc:'Swap gems to line up three or more and trigger combos.',tags:['Puzzle','Combos']},
+  {id:'blockfit',title:'Block Fit',icon:'🧩',bg:'linear-gradient(135deg,#3949ab,#00897b)',url:'blockfit.html',
+   desc:'Fit all 12 pieces onto a flat board or a 3D pyramid. Hints, undo and a timer.',tags:['Puzzle','3D','Hints']},
+  {id:'dotmuncher',title:'Dot Muncher',icon:'🟡',bg:'linear-gradient(135deg,#1a237e,#fbc02d)',url:'dotmuncher.html',
+   desc:'Gobble every dot, dodge the ghosts and grab the power pellets.',tags:['Arcade','1-2 Players']},
+  {id:'skybounce',title:'Sky Bounce',icon:'🦘',bg:'linear-gradient(135deg,#4fc3f7,#7cb342)',url:'skybounce.html',
+   desc:'Bounce up through the sky. 5 modes, 12 skins and 7 backgrounds.',tags:['Arcade','5 modes','Skins']},
+  {id:'fruitslicer',title:'Fruit Slicer',icon:'🍉',bg:'linear-gradient(135deg,#e53935,#4a2c2a)',url:'fruitslicer.html',
+   desc:'Swipe to slice fruit, avoid bombs and pick from 12 blades.',tags:['Arcade','12 blades']},
+  {id:'minigolf',title:'Mini Golf',icon:'⛳',bg:'linear-gradient(135deg,#2e7d32,#1b5e20)',url:'minigolf.html',
+   desc:'18 holes of windmills, water and sand. Drag back to putt and sink it in the fewest strokes.',tags:['Sports','18 holes']},
+  {id:'darts',title:'Darts',icon:'🎯',bg:'linear-gradient(135deg,#c62828,#212121)',url:'darts.html',
+   desc:'Play 301, 501 or Around the Clock against the computer or a friend. Time your throw!',tags:['1-2 Players','Skill']},
+  {id:'solitaire',title:'Solitaire',icon:'🂡',bg:'linear-gradient(135deg,#0b5d2f,#1b1b1b)',url:'solitaire.html',
+   desc:'Classic Klondike with draw 1 or 3, undo, hints, scoring and auto-finish.',tags:['Cards','Undo','Hints']},
+  {id:'plinko',title:'Plinko',icon:'🔮',bg:'linear-gradient(135deg,#3949ab,#12143a)',url:'plinko.html',
+   desc:'3D arcade cabinet, real physics drop into multiplier bins. Fake coins only.',tags:['Luck','Loved','3 risk levels']},
+  {id:'pinball',title:'Pinball',icon:'🕹️',bg:'linear-gradient(135deg,#6a1b9a,#07040f)',url:'pinball.html',
+   desc:'3D arcade cabinet, 2 tables, ramp, spinner and saucer multiball.',tags:['Arcade','Loved','Flippers']},
+  {id:'skeeball',title:'Skee-Ball',icon:'🎳',bg:'linear-gradient(135deg,#e65100,#4a148c)',url:'skeeball.html',
+   desc:'3D arcade lane with a real ramp and cups. Win tickets, buy ball skins.',tags:['Arcade','Loved','Tickets']},
+  {id:'ballsort',title:'Ball Sort',icon:'🔴',bg:'linear-gradient(135deg,#e53935,#1e88e5)',url:'ballsort.html',desc:'Sort the colored balls into tubes. Endless levels, undo and restart.',tags:['Puzzle', 'Endless']},
+  {id:'watersort',title:'Water Sort',icon:'🧪',bg:'linear-gradient(135deg,#00acc1,#6a1b9a)',url:'watersort.html',desc:'Pour colored water until every tube is one color. Endless levels.',tags:['Puzzle', 'Endless']},
+  {id:'triviaquiz',title:'Trivia Quiz',icon:'❓',bg:'linear-gradient(135deg,#311b92,#7e57c2)',url:'triviaquiz.html',desc:'10 quick questions, 15 seconds each. Build a streak for bonus points.',tags:['Quiz', 'Streaks']},
+  {id:'wordsearch',title:'Word Search',icon:'🔎',bg:'linear-gradient(135deg,#00695c,#26a69a)',url:'wordsearch.html',desc:'Find 8 hidden words in any direction. Drag or tap the first and last letter.',tags:['Words', 'Timer']},
+  {id:'piano',title:'Piano',icon:'🎹',bg:'linear-gradient(135deg,#212121,#5c6bc0)',url:'piano.html',desc:'Two-octave piano with 4 sounds. Play with touch or your keyboard.',tags:['Music', 'Multi-touch']},
+  {id:'drumpad',title:'Drum Pad',icon:'🥁',bg:'linear-gradient(135deg,#ad1457,#4a148c)',url:'drumpad.html',desc:'12 drum pads plus a 16-step beat maker with tempo control.',tags:['Music', 'Beat maker']},
+  {id:'lawnmower',title:'Lawn Mower',icon:'🌱',bg:'linear-gradient(135deg,#2e7d32,#7cb342)',url:'lawnmower.html',desc:'Smooth 3D: mow the whole lawn before time runs out, dodge rocks and trees, earn coins and buy upgrades.',tags:['3D','Chill','Upgrades']},
+  {id:'housebuilder',title:'House Builder',icon:'🏗️',bg:'linear-gradient(135deg,#ef6c00,#ffb300)',url:'housebuilder.html',desc:'Swing the crane, drop each block and stack a perfect house. Foundation, floors and roof in smooth 3D.',tags:['3D','Skill','Crane']},
+  {id:'carbuilder',title:'Car Builder & Racing',icon:'🏎️',bg:'linear-gradient(135deg,#c62828,#ff7043)',url:'carbuilder.html',desc:'Build your dream car in the garage: body, paint, rims, spoilers and underglow. Then race 3 AI rivals in smooth 3D.',tags:['3D','Racing','Customize']},
+  {id:'burgerrush',title:'Burger Rush',icon:'🍔',bg:'linear-gradient(135deg,#e65100,#ffb300)',url:'burgerrush.html',desc:'Cook patties, build each order from the bottom up and serve hungry customers before they leave.',tags:['Cooking','Fast','Fun']},
+  {id:'karaoke',title:'Karaoke',icon:'🎤',bg:'linear-gradient(135deg,#7b1fa2,#ff2d95)',url:'karaoke.html',desc:'Paste a YouTube link, get the lyrics, sing and get graded on your voice. Or sing built-in songs with a guide.',tags:['Music','Mic','Sing']},
+  {id:'suspects',title:'Sketchy Suspects',icon:'🕵️',bg:'linear-gradient(135deg,#d7b98a,#8d6e63)',url:'suspects.html',desc:'Witnesses describe the culprit, you draw them, and the court judges your sketch. 70 cartoon suspects (needs internet for most).',tags:['Drawing','Comedy','70 cases']},
+  {id:'doctor',title:'Doctor',icon:'🩺',bg:'linear-gradient(135deg,#00acc1,#e53935)',url:'doctor.html',desc:'Run a clinic: question patients, hunt for the heartbeat, take temperatures, check throats, diagnose and treat.',tags:['3D','Medical','Hands-on']},
+  {id:'dentist',title:'Dentist',icon:'🦷',bg:'linear-gradient(135deg,#26c6da,#7e57c2)',url:'dentist.html',desc:'Check teeth with a probe, scrub plaque, drill cavities, match the filling shade and polish.',tags:['3D','Hands-on','Tools']},
+  {id:'groomer',title:'Pet Groomer',icon:'🐾',bg:'linear-gradient(135deg,#f48fb1,#7e57c2)',url:'groomer.html',desc:'Wash, dry, brush and trim dogs, cats and bunnies, then add the bow or bandana the owner asked for.',tags:['3D','Pets','Hands-on']},
+  {id:'barista',title:'Barista',icon:'☕',bg:'linear-gradient(135deg,#8d5a3b,#d7b899)',url:'barista.html',desc:'Take the order, grind, brew, steam milk, trace latte art and serve the perfect coffee.',tags:['3D','Latte art','Hands-on']},
+  {id:'firefighter',title:'Firefighter',icon:'🚒',bg:'linear-gradient(135deg,#e53935,#ff9800)',url:'firefighter.html',desc:'Scan the windows, aim the hose at real flames, rescue people with the ladder and clear the smoke.',tags:['3D','Rescue','Hands-on']},
+  {id:'soon',title:'More coming soon',icon:'🧩',bg:'linear-gradient(135deg,#37474f,#263238)',url:'#',desc:'Your next game goes here.',tags:[],soon:true}
+];
+
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+// Live stats shown on a card. These read what each game saved in this browser,
+// so they only appear when the game is on the same site as this page.
+const STATS={
+  snake(){
+    const tro=+ls('snakeTrophies')||0;
+    let st={};try{st=JSON.parse(ls('snakeStreak')||'{}');}catch(e){}
+    const played=(+ls('snakeGames')||0)>0||tro>0;
+    if(!played)return {line:'New! Tap to start your first game.',badge:'NEW'};
+    const done=ls('snakeDone'+today())==='1';
+    const y=new Date();y.setDate(y.getDate()-1);
+    const yk=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    const streak=(st.last===today()||st.last===yk)?(st.n||0):0;
+    return {
+      line:(done?"📅 Today's challenge: done ✅":"📅 Today's challenge: waiting for you")+'<br>🏆 '+tro+' trophies · 🔥 '+streak+'-day streak<br>🍎 '+(+ls('snakeApples')||0)+' apples eaten',
+      badge:done?'':'DAILY'
+    };
+  },
+  coinflip(){
+    let d=null;try{d=JSON.parse(ls('coinflip_save_v1')||'null');}catch(e){}
+    const n=d?(d.H|0)+(d.T|0):0;
+    if(!n)return {line:'New! Tap to flip your first coin.',badge:'NEW'};
+    return {line:'🪙 '+n+' flips · '+(d.H|0)+' heads, '+(d.T|0)+' tails<br>🔥 Win streak: '+(d.streak|0),badge:''};
+  },
+  fusion(){
+    let f=null;try{f=JSON.parse(ls('ic_found')||'null');}catch(e){}
+    const n=Array.isArray(f)?f.length:0;
+    if(n<=4)return {line:'New! Start mixing elements.',badge:'NEW'};
+    return {line:'🧪 '+n+' elements discovered',badge:''};
+  },
+  dice(){
+    let d=null;try{d=JSON.parse(ls('diceroller_save_v1')||'null');}catch(e){}
+    if(!d||!((d.rolls|0)>0||(d.yzR|0)>0))return {line:'New! Tap to roll your first dice.',badge:'NEW'};
+    return {line:'🎲 '+(d.rolls|0)+' rolls · best total '+(d.best|0)+'<br>🃏 Yahtzee best game: '+(d.yzB|0)+' ('+(d.yzR|0)+' played)',badge:''};
+  },
+  tictactoe(){
+    let a=null,c=null;try{a=JSON.parse(ls('ttt1')||'null');}catch(e){}try{c=JSON.parse(ls('ttt2')||'null');}catch(e){}
+    const A=a?(a.you|0)+(a.cpu|0)+(a.d|0):0,B=c?(c.p1|0)+(c.p2|0)+(c.d|0):0;
+    if(!(A+B))return {line:'New! Tap to play your first game.',badge:'NEW'};
+    return {line:'❌ vs Computer: '+(a?a.you|0:0)+' wins · '+(a?a.cpu|0:0)+' losses · '+(a?a.d|0:0)+' draws',badge:''};
+  },
+  rps(){
+    let d=null;try{d=JSON.parse(ls('rps_save_v1')||'null');}catch(e){}
+    const n=d?(d.w|0)+(d.l|0)+(d.t|0):0;
+    if(!n)return {line:'New! Tap to play your first round.',badge:'NEW'};
+    return {line:'✌️ '+(d.w|0)+' wins · '+(d.l|0)+' losses · '+(d.t|0)+' ties<br>🔥 Best streak: '+(d.best|0),badge:''};
+  },
+  hilo(){
+    let d=null;try{d=JSON.parse(ls('hilo_save_v1')||'null');}catch(e){}
+    if(!d||!((d.games|0)>0||(d.best|0)>0))return {line:'New! Tap to start your first game.',badge:'NEW'};
+    return {line:'🃏 Best streak: '+(d.best|0)+'<br>🎮 '+(d.games|0)+' games played',badge:''};
+  },
+  numguess(){
+    let d=null;try{d=JSON.parse(ls('numguess_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to guess your first number.',badge:'NEW'};
+    const b=d.best&&d.best[100]?d.best[100]:'-';
+    return {line:'🔢 '+(d.games|0)+' games won<br>🏆 Best (1-100): '+b+' guesses',badge:''};
+  },
+  reaction(){
+    let d=null;try{d=JSON.parse(ls('reaction_save_v1')||'null');}catch(e){}
+    if(!d||!(d.tests|0))return {line:'New! Tap to test your reflexes.',badge:'NEW'};
+    return {line:'⚡ Best: '+(d.best|0)+' ms<br>🧪 '+(d.tests|0)+' tests',badge:''};
+  },
+  cps(){
+    let d=null;try{d=JSON.parse(ls('cps_save_v1')||'null');}catch(e){}
+    if(!d||!(d.tests|0))return {line:'New! Tap to test your speed.',badge:'NEW'};
+    const b=d.best&&d.best[10]?(+d.best[10]).toFixed(1):'-';
+    return {line:'👆 Best (10 sec): '+b+' CPS<br>🧪 '+(d.tests|0)+' tests',badge:''};
+  },
+  simon(){
+    let d=null;try{d=JSON.parse(ls('simon_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to play your first game.',badge:'NEW'};
+    return {line:'🎵 Best: '+(d.best|0)+' rounds<br>🎮 '+(d.games|0)+' games played',badge:''};
+  },
+  whack(){
+    let d=null;try{d=JSON.parse(ls('whack_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to play your first round.',badge:'NEW'};
+    return {line:'🔨 Best: '+(d.best|0)+' points<br>🎮 '+(d.games|0)+' games',badge:''};
+  },
+  memory(){
+    let d=null;try{d=JSON.parse(ls('memory_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to match some cards.',badge:'NEW'};
+    const b=d.best&&d.best.easy?d.best.easy.m:'-';
+    return {line:'🃏 '+(d.games|0)+' games won<br>🏆 Easy best: '+b+' moves',badge:''};
+  },
+  hangman(){
+    let d=null;try{d=JSON.parse(ls('hangman_save_v1')||'null');}catch(e){}
+    if(!d||!((d.wins|0)+(d.losses|0)))return {line:'New! Tap to guess your first word.',badge:'NEW'};
+    return {line:'🔤 '+(d.wins|0)+' wins, '+(d.losses|0)+' losses<br>🔥 Best streak: '+(d.best|0),badge:''};
+  },
+  connect4(){
+    let d=null;try{d=JSON.parse(ls('connect4_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to play your first game.',badge:'NEW'};
+    const w=d.w||[0,0];
+    return {line:'🔴 Red '+(w[0]|0)+' | 🟡 Yellow '+(w[1]|0)+'<br>🤝 '+(d.draws|0)+' draws',badge:''};
+  },
+  colormatch(){
+    let d=null;try{d=JSON.parse(ls('colormatch_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to play your first round.',badge:'NEW'};
+    return {line:'🎨 Best: '+(d.best|0)+' points<br>🎮 '+(d.games|0)+' games',badge:''};
+  },
+  typing(){
+    let d=null;try{d=JSON.parse(ls('typing_save_v1')||'null');}catch(e){}
+    if(!d||!(d.tests|0))return {line:'New! Tap to test your typing.',badge:'NEW'};
+    const b=d.best&&d.best[30]?d.best[30]:'-';
+    return {line:'⌨️ Best (30 sec): '+b+' WPM<br>🧪 '+(d.tests|0)+' tests',badge:''};
+  },
+  tapcolor(){
+    let d=null;try{d=JSON.parse(ls('tapcolor_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to find the odd tile.',badge:'NEW'};
+    return {line:'🌈 Best: '+(d.best|0)+' tiles<br>🎮 '+(d.games|0)+' games',badge:''};
+  },
+  mathsprint(){
+    let d=null;try{d=JSON.parse(ls('mathsprint_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to start a sprint.',badge:'NEW'};
+    const b=d.best&&d.best.normal?d.best.normal:0;
+    return {line:'➕ Best (Normal): '+b+' points<br>🎮 '+(d.games|0)+' games',badge:''};
+  },
+  wordscramble(){
+    let d=null;try{d=JSON.parse(ls('wordscramble_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to unscramble your first word.',badge:'NEW'};
+    return {line:'🔠 '+(d.words|0)+' words solved<br>🎮 '+(d.games|0)+' games',badge:''};
+  },
+  pong(){
+    let d=null;try{d=JSON.parse(ls('pong_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to play your first match.',badge:'NEW'};
+    return {line:'🏓 '+(d.w|0)+' wins · '+(d.l|0)+' losses vs computer<br>🎮 '+(d.games|0)+' matches',badge:''};
+  },
+  drawpad(){
+    let d=null;try{d=JSON.parse(ls('drawpad_save_v1')||'null');}catch(e){}
+    if(!d||!(d.strokes|0))return {line:'New! Tap to start drawing.',badge:'NEW'};
+    return {line:'🖍️ '+(d.strokes|0)+' strokes<br>💾 '+(d.saves|0)+' pictures saved',badge:''};
+  },
+  g2048(){
+    let d=null;try{d=JSON.parse(ls('game2048_save_v1')||'null');}catch(e){}
+    if(!d||!((d.games|0)>0||(d.best&&d.best[4])))return {line:'New! Tap to start sliding tiles.',badge:'NEW'};
+    return {line:'🔢 Best (4x4): '+((d.best&&d.best[4])|0)+'<br>🎮 '+(d.games|0)+' games finished',badge:''};
+  },
+  mines(){
+    let d=null;try{d=JSON.parse(ls('minesweeper_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to sweep your first board.',badge:'NEW'};
+    const b=d.best&&d.best.easy?d.best.easy+'s':'-';
+    return {line:'💣 '+(d.wins|0)+' boards cleared<br>⏱️ Best (Easy): '+b+((d.dayStreak&&d.dayStreak.n)?' · 🔥 '+d.dayStreak.n+'-day':''),badge:''};
+  },
+  flappy(){
+    let d=null;try{d=JSON.parse(ls('flappytap_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to take flight.',badge:'NEW'};
+    return {line:'🐦 Best (Normal): '+((d.best&&d.best.normal)|0)+' pipes<br>🪙 '+(d.coins|0)+' coins',badge:''};
+  },
+  bricks(){
+    let d=null;try{d=JSON.parse(ls('brickbreaker_save_v1')||'null');}catch(e){}
+    if(!d||!(d.games|0))return {line:'New! Tap to smash some bricks.',badge:'NEW'};
+    return {line:'🧱 Best (Normal): '+((d.best&&d.best.normal)|0)+' points<br>🏁 Highest level: '+(d.top|0),badge:''};
+  },
+  calc(){
+    let d=null;try{d=JSON.parse(ls('calc_save_v1')||'null');}catch(e){}
+    if(!d||!(d.count|0))return {line:'Add, subtract, multiply and divide.',badge:'NEW'};
+    return {line:'🧮 '+(d.count|0)+' calculations done',badge:''};
+  }
+};
+
+const grid=document.getElementById('grid');
+GAMES.forEach(g=>{
+  const a=document.createElement('a');a.className='card'+(g.soon?' soon':'');a.href=g.url;
+  const s=STATS[g.id]?STATS[g.id]():null;
+  a.innerHTML='<div class="art" style="background:'+g.bg+'">'+g.icon+(s&&s.badge?'<span class="badge">'+s.badge+'</span>':'')+'</div>'+
+    '<div class="body"><h2></h2><p></p><div class="tags"></div>'+(s?'<div class="stats">'+s.line+'</div>':'')+'<div class="play">'+(g.soon?'Coming soon':'Play')+'</div></div>';
+  a.querySelector('h2').textContent=g.title;a.querySelector('p').textContent=g.desc;
+  const t=a.querySelector('.tags');g.tags.forEach(x=>{const e=document.createElement('span');e.textContent=x;t.appendChild(e);});
+  grid.appendChild(a);
+});
+</script>
+<script src="hub-plus.js"></script>
+<script>
+(function(){const EMB={};
+function dec(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+let ov=null;
+function close(){if(ov){ov.remove();ov=null;document.body.style.overflow=''}}
+function open(f){close();ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#000';
+const fr=document.createElement('iframe');fr.style.cssText='width:100%;height:100%;border:0;display:block';fr.setAttribute('allow','autoplay *;fullscreen *;microphone *;encrypted-media *;picture-in-picture *');fr.srcdoc=dec(EMB[f]);
+const b=document.createElement('button');b.textContent='\u2715 Hub';b.style.cssText='position:absolute;left:8px;bottom:8px;z-index:2;padding:8px 14px;border-radius:20px;border:0;background:rgba(0,0,0,.65);color:#fff;font:bold 14px sans-serif;cursor:pointer';b.onclick=close;
+ov.appendChild(fr);ov.appendChild(b);document.body.appendChild(ov);document.body.style.overflow='hidden'}
+document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('a.card');if(!a)return;const h=a.getAttribute('href');if(EMB[h]){e.preventDefault();open(h)}},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+})();
+</script>
+</body></html>
