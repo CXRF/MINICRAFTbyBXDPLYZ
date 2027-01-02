@@ -198,6 +198,31 @@ const GAMES=[
   {id:'tangram',title:'Tangram',icon:'🔷',bg:'linear-gradient(135deg,#4a2f8a,#06d6a0)',url:'tangram.html',desc:'Drag, turn and flip seven shapes to fill the silhouette. 150 shapes, from guided to silhouette only, with themes and daily challenge.',tags:['Puzzle','Shapes','Drag']},
   {id:'ropeuntangle',title:'Rope Untangle',icon:'🪢',bg:'linear-gradient(135deg,#1f5a3f,#c79a5b)',url:'ropeuntangle.html',desc:'Drag the pegs until no ropes cross. 150 levels, swinging ropes, challenge mode, themes and daily challenge.',tags:['Puzzle','Drag','150 levels']},
   {id:'fireworks',title:'Pyro Test',icon:'🎆',bg:'linear-gradient(135deg,#1b1464,#ff3d7f)',url:'fireworks.html',desc:'146 fireworks in a 3D night world with a market, beach, park, pier and lookout. Customize your look, emote, chat with bots, finish quests and fight bosses.',tags:['Fireworks','Sandbox','Combos']},
+(function(){
+var NEW=[
+{title:'Cup Shuffle',icon:'🥤',bg:'linear-gradient(135deg,#ffb74d,#e53935)',url:'cupshuffle.html',desc:'Follow the hidden ball as the cups speed up. Classic, Endless, Timed and 2 Player modes, plus stages, skins and daily missions.',tags:['Arcade','4 modes','Shop']},
+{title:'Magic Academy',icon:'🎩',bg:'linear-gradient(135deg,#7e57c2,#311b75)',url:'magictricks.html',desc:'Learn 72 real magic tricks across five areas, with lessons, quizzes, live demos, a Show Builder and badges.',tags:['Magic','72 tricks','Learn']},
+{title:'Illusion Lab',icon:'🌀',bg:'linear-gradient(135deg,#3949ab,#0d1353)',url:'illusions.html',desc:'68 mind-bending optical illusions with explanations. Guess the answer, then see the trick your brain is playing.',tags:['Puzzle','68','Brain']},
+{title:'Jelly Rush',icon:'🫘',bg:'linear-gradient(135deg,#ff6fa8,#7c4dff)',url:'jellyrush.html',desc:'Wobbly 3D party royale with 32 jelly runners, 37 maps, team rounds, abilities and 23 skins.',tags:['Party','32 jellies','3 rounds']}
+];
+function add(){
+ var grid=document.getElementById('grid')||document.querySelector('.grid,#games,.games');
+ if(!grid){setTimeout(add,300);return;}
+ var soon=grid.querySelector('a.card.soon, .soon');
+ NEW.forEach(function(g){
+  if(grid.querySelector('a[href="'+g.url+'"]'))return;
+  var a=document.createElement('a');
+  a.className='card';a.href=g.url;
+  a.innerHTML='<div class="art" style="background:'+g.bg+'">'+g.icon+'<span class="badge">NEW</span></div><div class="body"><h2></h2><p></p><div class="tags"></div><div class="play">Play</div></div>';
+  a.querySelector('h2').textContent=g.title;
+  a.querySelector('p').textContent=g.desc;
+  var t=a.querySelector('.tags');
+  g.tags.forEach(function(x){var e=document.createElement('span');e.textContent=x;t.appendChild(e);});
+  if(soon&&soon.parentNode===grid)grid.insertBefore(a,soon);else grid.appendChild(a);
+ });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();
   {id:'soon',title:'More coming soon',icon:'🧩',bg:'linear-gradient(135deg,#37474f,#263238)',url:'#',desc:'Your next game goes here.',tags:[],soon:true}
 ];
 
